@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ספר טלפונים וספקים עסקי מתקדם</title>
+    <title>מערכת ניהול ספקים וספר טלפונים עסקי</title>
     <style>
         :root {
             --bg-color: #f4f6f9;
@@ -16,7 +16,7 @@
             --danger-color: #dc3545;
             --warning-color: #ffc107;
             --success-color: #28a745;
-            --shadow: 0 4px 6px rgba(0,0,0,0.05);
+            --shadow: 0 4px 8px rgba(0,0,0,0.06);
         }
 
         body.dark-mode {
@@ -25,17 +25,17 @@
             --text-color: #e0e0e0;
             --text-muted: #aaa;
             --border-color: #333;
-            --shadow: 0 4px 6px rgba(0,0,0,0.3);
+            --shadow: 0 4px 8px rgba(0,0,0,0.4);
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
         body { background-color: var(--bg-color); color: var(--text-color); transition: background-color 0.3s, color 0.3s; padding-bottom: 50px; }
         
-        header { background: var(--card-bg); padding: 1rem 2rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; box-shadow: var(--shadow); }
-        .user-info { display: flex; align-items: center; gap: 15px; }
+        header { background: var(--card-bg); padding: 1rem 2rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; box-shadow: var(--shadow); flex-wrap: wrap; gap: 10px; }
+        .user-info { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; }
 
-        nav { background: var(--card-bg); display: flex; justify-content: center; border-bottom: 1px solid var(--border-color); gap: 5px; padding: 5px 0; }
-        nav button { background: none; border: none; padding: 10px 20px; color: var(--text-color); cursor: pointer; font-weight: bold; border-bottom: 3px solid transparent; }
+        nav { background: var(--card-bg); display: flex; justify-content: center; border-bottom: 1px solid var(--border-color); gap: 5px; padding: 5px 0; flex-wrap: wrap; }
+        nav button { background: none; border: none; padding: 10px 20px; color: var(--text-color); cursor: pointer; font-weight: bold; border-bottom: 3px solid transparent; transition: 0.2s; }
         nav button.active { border-bottom-color: var(--primary-color); color: var(--primary-color); }
 
         .container { max-width: 1200px; margin: 20px auto; padding: 0 15px; }
@@ -43,55 +43,56 @@
         .tab-content.active { display: block; }
 
         .card { background: var(--card-bg); border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
-        .btn { background: var(--primary-color); color: #fff; border: none; padding: 8px 16px; border-radius: 5px; cursor: pointer; transition: 0.2s; }
+        .btn { background: var(--primary-color); color: #fff; border: none; padding: 8px 16px; border-radius: 5px; cursor: pointer; transition: 0.2s; font-weight: bold; }
         .btn:hover { background: var(--primary-hover); }
         .btn-danger { background: var(--danger-color); }
+        .btn-danger:hover { background: #bd2130; }
         .btn-sm { padding: 4px 8px; font-size: 0.85rem; }
 
         input, select, textarea { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid var(--border-color); border-radius: 5px; background: var(--card-bg); color: var(--text-color); }
 
-        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
-        .supplier-card { position: relative; border-right: 4px solid var(--primary-color); }
-        .supplier-card.inactive { opacity: 0.7; border-right-color: var(--danger-color); }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+        .supplier-card { position: relative; border-right: 5px solid var(--primary-color); }
+        .supplier-card.inactive { opacity: 0.65; border-right-color: var(--danger-color); }
         
         .badge { display: inline-block; padding: 3px 8px; font-size: 0.75rem; border-radius: 12px; background: #eee; color: #333; margin-left: 5px; }
         .badge-inactive { background: var(--danger-color); color: white; }
 
-        .quick-actions { display: flex; gap: 10px; margin-top: 15px; }
-        .quick-actions a { flex: 1; text-align: center; padding: 8px; border-radius: 5px; text-decoration: none; color: white; font-size: 0.9rem; font-weight: bold; }
+        .quick-actions { display: flex; gap: 8px; margin-top: 15px; }
+        .quick-actions a { flex: 1; text-align: center; padding: 8px; border-radius: 5px; text-decoration: none; color: white; font-size: 0.85rem; font-weight: bold; }
         .btn-call { background-color: #28a745; }
         .btn-wa { background-color: #25d366; }
         .btn-nav { background-color: #17a2b8; }
 
-        .chat-box { height: 350px; overflow-y: auto; border: 1px solid var(--border-color); padding: 10px; border-radius: 5px; margin-bottom: 10px; }
-        .chat-msg { margin-bottom: 10px; padding: 8px 12px; border-radius: 8px; background: rgba(0,123,255,0.1); max-width: 80%; }
-        .chat-msg.self { margin-right: auto; background: rgba(40,167,69,0.1); }
+        .chat-box { height: 350px; overflow-y: auto; border: 1px solid var(--border-color); padding: 10px; border-radius: 5px; margin-bottom: 10px; display: flex; flex-direction: column; }
+        .chat-msg { margin-bottom: 10px; padding: 8px 12px; border-radius: 8px; background: rgba(0,123,255,0.1); max-width: 80%; align-self: flex-start; }
+        .chat-msg.self { align-self: flex-end; background: rgba(40,167,69,0.15); }
         .chat-meta { font-size: 0.75rem; color: var(--text-muted); display: block; margin-bottom: 3px; }
 
         .star-rating { color: var(--warning-color); font-size: 1.1rem; }
         .audit-list, .task-list { list-style: none; }
         .audit-list li, .task-list li { padding: 8px; border-bottom: 1px solid var(--border-color); font-size: 0.9rem; }
+
+        details summary { cursor: pointer; font-weight: bold; padding: 5px 0; color: var(--primary-color); }
     </style>
 </head>
 <body>
 
     <header>
-        <h2>📱 ספר טלפונים וספקים</h2>
+        <h2>📱 ספר טלפונים וספקים עסקי</h2>
         <div class="user-info">
             <label><input type="checkbox" id="dark-mode-toggle" onchange="toggleDarkMode()"> 🌙 מצב כהה</label>
-            <span>משתמש: <b id="current-user-display">אורח</b></span>
-            <select id="user-selector" onchange="switchUser(this.value)" style="width: auto;">
-                <!-- מוזן דינמית -->
-            </select>
+            <span>משתמש נוכחי: <b id="current-user-display">אורח</b></span>
+            <select id="user-selector" onchange="switchUser(this.value)" style="width: auto; margin:0;"></select>
         </div>
     </header>
 
     <nav>
-        <button class="nav-btn active" onclick="showTab('home-tab')">🏠 בית ודשבורד</button>
-        <button class="nav-btn" onclick="showTab('suppliers-tab')">📇 ספקים</button>
-        <button class="nav-btn" onclick="showTab('chat-tab')" id="chat-nav-btn">💬 צ'אט פנימי</button>
-        <button class="nav-btn" onclick="showTab('tasks-tab')">🔔 משימות ותזכורות</button>
-        <button class="nav-btn" onclick="showTab('admin-tab')" id="admin-nav-btn" style="display:none;">⚙️ ניהול מערכת</button>
+        <button class="nav-btn active" onclick="showTab('home-tab', event)">🏠 בית ודשבורד</button>
+        <button class="nav-btn" onclick="showTab('suppliers-tab', event)">📇 ספקים</button>
+        <button class="nav-btn" onclick="showTab('chat-tab', event)" id="chat-nav-btn">💬 צ'אט פנימי</button>
+        <button class="nav-btn" onclick="showTab('tasks-tab', event)">🔔 משימות ותזכורות</button>
+        <button class="nav-btn" onclick="showTab('admin-tab', event)" id="admin-nav-btn" style="display:none;">⚙️ ניהול מערכת</button>
     </nav>
 
     <div class="container">
@@ -99,30 +100,30 @@
         <!-- טאב בית ודשבורד -->
         <div id="home-tab" class="tab-content active">
             <div class="card">
-                <h3>📢 לוח מודעות והתראות</h3>
-                <p id="announcement-text">ברוכים הבאים למערכת ניהול הספקים והתקשורת הבלעדית!</p>
+                <h3>📢 לוח מודעות והתראות מערכת</h3>
+                <p id="announcement-text" style="margin-top:10px; font-size:1.1rem;"></p>
             </div>
 
             <div class="card">
                 <h3>📊 דשבורד סטטיסטיקות</h3>
-                <div class="grid" style="grid-template-columns: repeat(3, 1fr); text-align: center; margin-top: 15px;">
+                <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); text-align: center; margin-top: 15px;">
                     <div style="background: rgba(0,123,255,0.1); padding: 15px; border-radius: 8px;">
-                        <h4 id="stat-total-suppliers">0</h4>
-                        <p>ספקים במערכת</p>
+                        <h4 id="stat-total-suppliers" style="font-size:1.8rem; color:var(--primary-color);">0</h4>
+                        <p>ספקים זמינים</p>
                     </div>
                     <div style="background: rgba(40,167,69,0.1); padding: 15px; border-radius: 8px;">
-                        <h4 id="stat-active-tasks">0</h4>
+                        <h4 id="stat-active-tasks" style="font-size:1.8rem; color:var(--success-color);">0</h4>
                         <p>משימות פתוחות</p>
                     </div>
                     <div style="background: rgba(255,193,7,0.1); padding: 15px; border-radius: 8px;">
-                        <h4 id="stat-avg-rating">0</h4>
+                        <h4 id="stat-avg-rating" style="font-size:1.8rem; color:var(--warning-color);">0</h4>
                         <p>דירוג ממוצע</p>
                     </div>
                 </div>
             </div>
 
             <div class="card">
-                <h3>📋 יומן מעקב שינויים אחרונים (Audit Log)</h3>
+                <h3>📋 יומן מעקב שינויים (Audit Log)</h3>
                 <ul id="audit-log-list" class="audit-list" style="margin-top: 10px;"></ul>
             </div>
         </div>
@@ -132,12 +133,12 @@
             <div class="card">
                 <h3>🔍 חיפוש וסינון ספקים</h3>
                 <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                    <input type="text" id="search-input" placeholder="חפש לפי שם ספק או איש קשר..." oninput="renderSuppliers()" style="flex:2;">
-                    <select id="category-filter" onchange="renderSuppliers()" style="flex:1;">
+                    <input type="text" id="search-input" placeholder="חפש לפי שם ספק או איש קשר..." oninput="renderSuppliers()" style="flex:2; min-width:200px;">
+                    <select id="category-filter" onchange="renderSuppliers()" style="flex:1; min-width:150px;">
                         <option value="">כל הקטגוריות המורשות</option>
                     </select>
                 </div>
-                <div style="margin-top: 10px; display: flex; gap: 10px;">
+                <div style="margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap;">
                     <button class="btn btn-sm" onclick="setQuickFilter('top')">⭐ הצג רק מצטיינים (4.5+)</button>
                     <button class="btn btn-sm" onclick="setQuickFilter('unrated')">💬 הצג ספקים ללא ביקורת</button>
                     <button class="btn btn-sm" onclick="setQuickFilter('all')">🔄 הצג הכל</button>
@@ -146,11 +147,13 @@
 
             <div id="add-supplier-card" class="card" style="display: none;">
                 <h3>➕ הוספת ספק חדש</h3>
-                <input type="text" id="new-sup-name" placeholder="שם הספק/החברה">
-                <select id="new-sup-cat"></select>
-                <input type="text" id="new-sup-phone" placeholder="טלפון ראשי">
-                <input type="text" id="new-sup-address" placeholder="כתובת/נווט">
-                <button class="btn" onclick="addSupplier()">שמור ספק</button>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:10px;">
+                    <input type="text" id="new-sup-name" placeholder="שם הספק/החברה">
+                    <select id="new-sup-cat"></select>
+                    <input type="text" id="new-sup-phone" placeholder="טלפון ראשי">
+                    <input type="text" id="new-sup-address" placeholder="כתובת / עיר לניווט">
+                </div>
+                <button class="btn" onclick="addSupplier()" style="margin-top:10px;">שמור ספק חדש</button>
             </div>
 
             <div id="suppliers-list" class="grid"></div>
@@ -162,7 +165,7 @@
                 <h3>💬 צ'אט פנימי בזמן אמת</h3>
                 <div id="chat-messages" class="chat-box"></div>
                 <div style="display: flex; gap: 10px;">
-                    <input type="text" id="chat-input" placeholder="קליד הודעה..." onkeypress="if(event.key==='Enter') sendChatMessage()">
+                    <input type="text" id="chat-input" placeholder="הקלד הודעה..." onkeypress="if(event.key==='Enter') sendChatMessage()">
                     <button class="btn" onclick="sendChatMessage()">שלח</button>
                 </div>
             </div>
@@ -172,29 +175,29 @@
         <div id="tasks-tab" class="tab-content">
             <div class="card">
                 <h3>🔔 ניהול משימות ותזכורות לספקים</h3>
-                <div style="display: flex; gap: 10px; margin-bottom: 15px;">
-                    <select id="task-supplier-select" style="flex: 1;"></select>
-                    <input type="text" id="task-desc" placeholder="תיאור המשימה..." style="flex: 2;">
+                <div style="display: flex; gap: 10px; flex-wrap:wrap; margin-bottom: 15px;">
+                    <select id="task-supplier-select" style="flex: 1; min-width:200px; margin:0;"></select>
+                    <input type="text" id="task-desc" placeholder="תיאור המשימה..." style="flex: 2; min-width:200px; margin:0;">
                     <button class="btn" onclick="addTask()">הוסף משימה</button>
                 </div>
                 <ul id="tasks-list" class="task-list"></ul>
             </div>
         </div>
 
-        <!-- טאב ניהול מערכת (מנהלים ומנהלי-על) -->
+        <!-- טאב ניהול מערכת -->
         <div id="admin-tab" class="tab-content">
-            <div class="card" id="user-mgmt-card">
-                <h3>👥 ניהול משתמשים והרשאות קטגוריה</h3>
-                <div id="users-admin-list"></div>
+            <div class="card">
+                <h3>👥 ניהול משתמשים והרשאות תפקיד</h3>
+                <div id="users-admin-list" style="margin-top:10px;"></div>
             </div>
 
-            <div class="card" id="cat-mgmt-card">
-                <h3>🏷️ ניהול קטגוריות ותתי-קטגוריות דינמי</h3>
-                <div style="display: flex; gap: 10px;">
-                    <input type="text" id="new-cat-name" placeholder="שם קטגוריה חדשה">
+            <div class="card">
+                <h3>🏷️ ניהול קטגוריות והרשאות צפייה לאורחים</h3>
+                <div style="display: flex; gap: 10px; margin-bottom:15px;">
+                    <input type="text" id="new-cat-name" placeholder="שם קטגוריה חדשה" style="margin:0;">
                     <button class="btn" onclick="addCategory()">הוסף קטגוריה</button>
                 </div>
-                <ul id="categories-admin-list" style="margin-top: 15px;"></ul>
+                <ul id="categories-admin-list"></ul>
             </div>
 
             <div class="card">
@@ -207,8 +210,8 @@
     </div>
 
     <script>
-        // --- מבנה הנתונים הדיגיטלי (Storage Initializer) ---
-        const DEFAULT_DATA = {
+        // בסיס נתונים דיגיטלי ראשוני
+        const INITIAL_DB = {
             users: [
                 { id: 'u1', name: 'מנהל על', role: 'superadmin', allowedCats: ['all'] },
                 { id: 'u2', name: 'מנהל רגיל', role: 'admin', allowedCats: ['all'] },
@@ -220,25 +223,31 @@
             suppliers: [
                 {
                     id: 's1', name: 'אלפא טכנולוגיות', category: 'טכנולוגיה', active: true,
-                    contacts: [{ name: 'ישראל ישראלי', role: 'מכירות', phone: '0501234567', email: 'a@alpha.com' }],
+                    contacts: [{ name: 'ישראל ישראלי', role: 'מכירות', phone: '0501234567' }],
                     address: 'תל אביב', docs: ['https://drive.google.com'],
-                    reviews: [{ user: 'מנהל על', text: 'שירות מעולה!', rating: 5 }],
+                    reviews: [{ user: 'מנהל על', text: 'שירות מצוין!', rating: 5 }],
                     notes: [{ id: 'n1', authorId: 'u1', authorName: 'מנהל על', text: 'לפנות רק בבקרים' }]
+                },
+                {
+                    id: 's2', name: 'בטא לוגיסטיקה', category: 'לוגיסטיקה', active: true,
+                    contacts: [{ name: 'משה כהן', role: 'מנהל עבודה', phone: '0529876543' }],
+                    address: 'חיפה', docs: [],
+                    reviews: [], notes: []
                 }
             ],
-            messages: [{ sender: 'מנהל על', text: 'ברוכים הבאים למערכת!', time: new Date().toLocaleTimeString('he-IL', {hour:'2-digit', minute:'2-digit'}) }],
+            messages: [{ sender: 'מנהל על', text: 'ברוכים הבאים למערכת!', time: '10:00' }],
             tasks: [{ id: 't1', supplierId: 's1', text: 'חידוש חוזה שנתי', done: false }],
             auditLog: ['המערכת הותקנה בהצלחה.'],
-            announcement: 'ברוכים הבאים למערכת ניהול הספקים והתקשורת הבלעדית!'
+            announcement: 'ברוכים הבאים למערכת ניהול הספקים והתקשורת!'
         };
 
         function loadData() {
-            const data = localStorage.getItem('app_db');
-            return data ? JSON.parse(data) : DEFAULT_DATA;
+            const stored = localStorage.getItem('phonebook_db');
+            return stored ? JSON.parse(stored) : INITIAL_DB;
         }
 
         function saveData(data) {
-            localStorage.setItem('app_db', JSON.stringify(data));
+            localStorage.setItem('phonebook_db', JSON.stringify(data));
             refreshUI();
         }
 
@@ -252,17 +261,16 @@
 
         function logAudit(action) {
             const user = getCurrentUser();
-            const entry = `[${new Date().toLocaleString('he-IL')}] ${user.name}: ${action}`;
+            const entry = `[${new Date().toLocaleTimeString('he-IL', {hour:'2-digit', minute:'2-digit'})}] ${user.name}: ${action}`;
             db.auditLog.unshift(entry);
             if(db.auditLog.length > 20) db.auditLog.pop();
         }
 
-        // --- ניהול תצוגה וטאבים ---
-        function showTab(tabId) {
+        function showTab(tabId, evt) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
             document.getElementById(tabId).classList.add('active');
-            event.target.classList.add('active');
+            if(evt && evt.target) evt.target.classList.add('active');
         }
 
         function toggleDarkMode() {
@@ -274,7 +282,6 @@
             refreshUI();
         }
 
-        // --- אילוף הרשאות ופילטור קטגוריות ---
         function isCategoryAllowed(catName) {
             const user = getCurrentUser();
             if (user.role === 'superadmin' || user.role === 'admin') return true;
@@ -282,7 +289,6 @@
             return user.allowedCats.includes('all') || user.allowedCats.includes(catName);
         }
 
-        // --- רענון ממשק מלא (UI Refresh) ---
         function refreshUI() {
             const currentUser = getCurrentUser();
 
@@ -291,9 +297,7 @@
             userSelect.innerHTML = db.users.map(u => `<option value="${u.id}" ${u.id === currentUserId ? 'selected':''}>${u.name} (${u.role})</option>`).join('');
             document.getElementById('current-user-display').innerText = `${currentUser.name} [${currentUser.role}]`;
 
-            // הרשאות לרוחב המערכת
             const isAdm = currentUser.role === 'admin' || currentUser.role === 'superadmin';
-            const isSuper = currentUser.role === 'superadmin';
             
             document.getElementById('admin-nav-btn').style.display = isAdm ? 'inline-block' : 'none';
             document.getElementById('chat-nav-btn').style.display = currentUser.role === 'guest' ? 'none' : 'inline-block';
@@ -313,10 +317,8 @@
             });
             document.getElementById('stat-avg-rating').innerText = ratedCount ? (totalRating / ratedCount).toFixed(1) : 'N/A';
 
-            // יומן שינויים
             document.getElementById('audit-log-list').innerHTML = db.auditLog.map(l => `<li>${l}</li>`).join('');
 
-            // ספקים ופילטרים
             renderCategoriesOptions();
             renderSuppliers();
             renderChat();
@@ -342,18 +344,14 @@
             const selectedCat = document.getElementById('category-filter').value;
 
             const filtered = db.suppliers.filter(s => {
-                // הרשאת קטגוריה
                 if (!isCategoryAllowed(s.category)) return false;
-                // סטטוס ספק פעיל/לא פעיל
                 if (!s.active && !isAdm) return false;
-                // סינון קטגוריה שנבחרה
                 if (selectedCat && s.category !== selectedCat) return false;
-                // חיפוש טקסטואלי
+                
                 const matchesSearch = s.name.toLowerCase().includes(search) || 
                     s.contacts.some(c => c.name.toLowerCase().includes(search));
                 if (!matchesSearch) return false;
 
-                // סינונים מהירים
                 const avgRating = s.reviews && s.reviews.length ? (s.reviews.reduce((a,b)=>a+b.rating,0)/s.reviews.length) : 0;
                 if (activeQuickFilter === 'top' && avgRating < 4.5) return false;
                 if (activeQuickFilter === 'unrated' && s.reviews && s.reviews.length > 0) return false;
@@ -364,63 +362,58 @@
             const list = document.getElementById('suppliers-list');
             list.innerHTML = filtered.map(s => {
                 const avg = s.reviews && s.reviews.length ? (s.reviews.reduce((a,b)=>a+b.rating,0)/s.reviews.length).toFixed(1) : 'ללא';
-                const mainContact = s.contacts[0] || { phone: '', name: '' };
+                const mainContact = s.contacts[0] || { phone: '', name: 'לא הוגדר' };
                 
                 return `
                     <div class="card supplier-card ${!s.active ? 'inactive':''}">
-                        <div style="display:flex; justify-between; align-items:start;">
+                        <div style="display:flex; justify-content:space-between; align-items:start;">
                             <h4>${s.name} ${!s.active ? '<span class="badge badge-inactive">לא פעיל</span>':''}</h4>
                             <span class="badge">${s.category}</span>
                         </div>
-                        <p class="star-rating">⭐ ${avg} (${s.reviews ? s.reviews.length : 0} ביקורות)</p>
-                        <p><small>איש קשר: ${mainContact.name} (${mainContact.role || 'ראשי'})</small></p>
+                        <p class="star-rating" style="margin-top:5px;">⭐ ${avg} (${s.reviews ? s.reviews.length : 0} ביקורות)</p>
+                        <p><small>איש קשר ראשי: ${mainContact.name} (${mainContact.role || 'ראשי'})</small></p>
                         
-                        <!-- לחצני פעולה מהירה -->
                         <div class="quick-actions">
                             <a href="tel:${mainContact.phone}" class="btn-call">📞 חיוג</a>
                             <a href="https://wa.me/${mainContact.phone}" target="_blank" class="btn-wa">💬 וואטסאפ</a>
                             <a href="https://waze.com/ul?q=${encodeURIComponent(s.address)}" target="_blank" class="btn-nav">🗺️ ניווט</a>
                         </div>
 
-                        <!-- אנשי קשר מרובים -->
                         <details style="margin-top:10px;">
                             <summary>👥 אנשי קשר נוספים (${s.contacts.length})</summary>
                             ${s.contacts.map(c => `<p style="font-size:0.85rem; margin-top:5px;">• ${c.name} - ${c.role}: ${c.phone}</p>`).join('')}
                             ${isAdm ? `<button class="btn btn-sm" style="margin-top:5px;" onclick="addContactPrompt('${s.id}')">+ הוסף איש קשר</button>` : ''}
                         </details>
 
-                        <!-- מסמכים חיצוניים -->
                         <details style="margin-top:5px;">
                             <summary>📎 מסמכים ונספחים (${s.docs ? s.docs.length : 0})</summary>
                             ${s.docs ? s.docs.map(d => `<a href="${d}" target="_blank" style="display:block; font-size:0.85rem;">🔗 מסמך חיצוני</a>`).join('') : ''}
                             ${isAdm ? `<button class="btn btn-sm" style="margin-top:5px;" onclick="addDocPrompt('${s.id}')">+ הוסף קישור למסמך</button>` : ''}
                         </details>
 
-                        <!-- פתקים אישיים -->
                         <details style="margin-top:5px;">
                             <summary>📝 פתקים אישיים (${s.notes ? s.notes.length : 0})</summary>
                             <div style="margin-top:5px;">
                                 ${s.notes ? s.notes.map(n => `
-                                    <div style="font-size:0.85rem; background:rgba(0,0,0,0.03); padding:5px; margin-bottom:3px; display:flex; justify-content:space-between;">
+                                    <div style="font-size:0.85rem; background:rgba(0,0,0,0.04); padding:5px; margin-bottom:3px; display:flex; justify-content:space-between; border-radius:3px;">
                                         <span><b>${n.authorName}:</b> ${n.text}</span>
                                         ${(n.authorId === currentUser.id || isAdm) ? `<span style="color:red; cursor:pointer;" onclick="deleteNote('${s.id}', '${n.id}')">❌</span>` : ''}
                                     </div>
                                 `).join('') : ''}
                                 ${currentUser.role !== 'guest' ? `
-                                    <input type="text" placeholder="הוסף פתק..." id="note-input-${s.id}" style="padding:4px; font-size:0.85rem;">
+                                    <input type="text" placeholder="הוסף פתק..." id="note-input-${s.id}" style="padding:4px; font-size:0.85rem; margin-top:5px;">
                                     <button class="btn btn-sm" onclick="addNote('${s.id}')">שמור פתק</button>
                                 ` : ''}
                             </div>
                         </details>
 
-                        <!-- דירוגים וחוות דעת -->
                         <details style="margin-top:5px;">
                             <summary>⭐ ביקורות ודירוגים</summary>
                             <div style="margin-top:5px;">
                                 ${s.reviews ? s.reviews.map(r => `<p style="font-size:0.85rem;"><b>${r.user}</b> (${r.rating}⭐): ${r.text}</p>`).join('') : ''}
                                 ${currentUser.role !== 'guest' ? `
                                     <div style="margin-top:5px;">
-                                        <select id="rate-val-${s.id}" style="padding:2px;"><option value="5">5 ⭐</option><option value="4">4 ⭐</option><option value="3">3 ⭐</option><option value="2">2 ⭐</option><option value="1">1 ⭐</option></select>
+                                        <select id="rate-val-${s.id}" style="padding:2px; margin:0;"><option value="5">5 ⭐</option><option value="4">4 ⭐</option><option value="3">3 ⭐</option><option value="2">2 ⭐</option><option value="1">1 ⭐</option></select>
                                         <input type="text" id="rate-text-${s.id}" placeholder="חוות דעת..." style="padding:4px; font-size:0.85rem;">
                                         <button class="btn btn-sm" onclick="addReview('${s.id}')">שלח דירוג</button>
                                     </div>
@@ -428,10 +421,9 @@
                             </div>
                         </details>
 
-                        <!-- ניהול סטטוס ספק (מנהלים) -->
                         ${isAdm ? `
-                            <div style="margin-top:10px; border-top:1px dashed #ccc; padding-top:5px; display:flex; justify-content:space-between;">
-                                <button class="btn btn-sm btn-danger" onclick="toggleSupplierStatus('${s.id}')">${s.active ? 'הפוך ללא-פעיל' : 'הפעיל ספק'}</button>
+                            <div style="margin-top:10px; border-top:1px dashed #ccc; padding-top:8px;">
+                                <button class="btn btn-sm btn-danger" onclick="toggleSupplierStatus('${s.id}')">${s.active ? 'הפוך ללא-פעיל' : 'הפעל ספק'}</button>
                             </div>
                         ` : ''}
                     </div>
@@ -444,7 +436,6 @@
             renderSuppliers();
         }
 
-        // --- פעולות ספקים ---
         function addSupplier() {
             const name = document.getElementById('new-sup-name').value;
             const category = document.getElementById('new-sup-cat').value;
@@ -455,13 +446,17 @@
 
             const newSup = {
                 id: 's' + Date.now(), name, category, active: true, address,
-                contacts: [{ name: 'איש קשר ראשי', role: 'כללי', phone, email: '' }],
+                contacts: [{ name: 'איש קשר ראשי', role: 'כללי', phone }],
                 docs: [], reviews: [], notes: []
             };
 
             db.suppliers.push(newSup);
             logAudit(`הוסיף ספק חדש: ${name}`);
             saveData(db);
+
+            document.getElementById('new-sup-name').value = '';
+            document.getElementById('new-sup-phone').value = '';
+            document.getElementById('new-sup-address').value = '';
         }
 
         function toggleSupplierStatus(supId) {
@@ -479,7 +474,7 @@
             const phone = prompt("טלפון:");
             if(name && phone) {
                 const sup = db.suppliers.find(s => s.id === supId);
-                sup.contacts.push({ name, role, phone, email: '' });
+                sup.contacts.push({ name, role: role || 'כללי', phone });
                 logAudit(`הוסיף איש קשר ${name} לספק ${sup.name}`);
                 saveData(db);
             }
@@ -531,7 +526,6 @@
             saveData(db);
         }
 
-        // --- צ'אט פנימי ---
         function renderChat() {
             const currentUser = getCurrentUser();
             const box = document.getElementById('chat-messages');
@@ -559,7 +553,6 @@
             saveData(db);
         }
 
-        // --- משימות ותזכורות ---
         function renderTasks() {
             const select = document.getElementById('task-supplier-select');
             select.innerHTML = db.suppliers.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
@@ -586,6 +579,7 @@
             db.tasks.push({ id: 't' + Date.now(), supplierId, text, done: false });
             logAudit(`הוסיף משימה חדשה: ${text}`);
             saveData(db);
+            document.getElementById('task-desc').value = '';
         }
 
         function toggleTask(taskId) {
@@ -596,16 +590,14 @@
             }
         }
 
-        // --- פאנל ניהול (Admin Panel) ---
         function renderAdminPanel() {
             const currentUser = getCurrentUser();
             
-            // ניהול משתמשים והרשאות
             const userAdminList = document.getElementById('users-admin-list');
             userAdminList.innerHTML = db.users.map(u => `
                 <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px; border-bottom:1px solid var(--border-color); padding-bottom:5px;">
-                    <span style="flex:1;"><b>${u.name}</b> (${u.role})</span>
-                    <select style="flex:1;" onchange="updateUserRole('${u.id}', this.value)" ${currentUser.role !== 'superadmin' ? 'disabled':''}>
+                    <span style="flex:1;"><b>${u.name}</b></span>
+                    <select style="flex:1; margin:0;" onchange="updateUserRole('${u.id}', this.value)" ${currentUser.role !== 'superadmin' ? 'disabled':''}>
                         <option value="guest" ${u.role==='guest'?'selected':''}>אורח</option>
                         <option value="user" ${u.role==='user'?'selected':''}>משתמש רגיל</option>
                         <option value="admin" ${u.role==='admin'?'selected':''}>מנהל</option>
@@ -614,12 +606,11 @@
                 </div>
             `).join('');
 
-            // ניהול קטגוריות
             const catList = document.getElementById('categories-admin-list');
             catList.innerHTML = db.categories.map(c => `
-                <li style="display:flex; justify-between; align-items:center; margin-bottom:5px;">
-                    <span>${c}</span>
-                    <label style="font-size:0.8rem;"><input type="checkbox" ${db.guestAllowedCats.includes(c)?'checked':''} onchange="toggleGuestCat('${c}')"> גלוי לאורחים</label>
+                <li style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <span><b>${c}</b></span>
+                    <label style="font-size:0.85rem;"><input type="checkbox" ${db.guestAllowedCats.includes(c)?'checked':''} onchange="toggleGuestCat('${c}')"> גלוי לאורחים</label>
                 </li>
             `).join('');
         }
@@ -640,6 +631,7 @@
             db.categories.push(name);
             logAudit(`הוסיף קטגוריה חדשה: ${name}`);
             saveData(db);
+            document.getElementById('new-cat-name').value = '';
         }
 
         function toggleGuestCat(catName) {
@@ -658,10 +650,11 @@
                 db.announcement = text;
                 logAudit(`עדכן את מודעת המערכת`);
                 saveData(db);
+                document.getElementById('edit-announcement-input').value = '';
             }
         }
 
-        // אתחול ראשוני להרצה
+        // טעינה ראשונית של הממשק
         refreshUI();
     </script>
 </body>
