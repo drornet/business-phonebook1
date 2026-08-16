@@ -24,7 +24,6 @@
             --chat-other: #f1f5f9;
         }
 
-        /* מצב כהה */
         body.dark-mode {
             --bg: #0f172a;
             --card-bg: #1e293b;
@@ -117,7 +116,6 @@
 
         .action-buttons { display: flex; gap: 6px; margin-top: auto; padding-top: 10px; flex-wrap: wrap; }
         .action-btn { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); cursor: pointer; font-size: 12px; font-weight: 600; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: var(--text); display: inline-flex; }
-        .action-btn.disabled { pointer-events: none; opacity: 0.4; background: var(--border) !important; color: var(--text-muted) !important; }
 
         .fav-btn { border: none; background: transparent; font-size: 18px; cursor: pointer; color: #cbd5e1; transition: color 0.2s; }
         .fav-btn.active { color: #ffb020; }
@@ -152,7 +150,6 @@
         .user-table th, .user-table td { padding: 12px; border: 1px solid var(--border); font-size: 14px; }
         .user-table th { background: var(--border); color: var(--text); font-weight: bold; }
 
-        /* רשימות פנימיות */
         .inner-section { margin-top: 15px; border-top: 2px solid var(--border); padding-top: 15px; }
         .inner-title { font-weight: bold; font-size: 15px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; color: var(--primary); }
     </style>
@@ -207,7 +204,7 @@
         <button class="nav-btn" id="navRequests" onclick="switchView('requests')" style="display: none;"><i class="fa-solid fa-bell"></i> בקשות אישור <span id="reqCountBadge" style="background:var(--danger); color:white; font-size:11px; padding:2px 6px; border-radius:10px; display:none;">0</span></button>
         <button class="nav-btn" id="navChat" onclick="switchView('chat')"><i class="fa-solid fa-comments"></i> צ'אט פנימי</button>
         <button class="nav-btn" id="navTasks" onclick="switchView('tasks')"><i class="fa-solid fa-list-check"></i> משימות ותזכורות <span id="taskCountBadge" class="badge-dot"></span></button>
-        <button class="nav-btn" id="navUsers" onclick="switchView('users')" style="display: none;"><i class="fa-solid fa-users-gear"></i> ניהול מערכת</button>
+        <button class="nav-btn" id="navUsers" onclick="switchView('users')" style="display: none;"><i class="fa-solid fa-sliders"></i> ניהול מערכת אדמין</button>
     </div>
 
     <!-- לוח מודעות והתראות -->
@@ -253,6 +250,7 @@
                 <option value="מרכז">מרכז</option>
                 <option value="צפון">צפון</option>
                 <option value="דרום">דרום</option>
+                <option value="ירושלים">ירושלים</option>
             </select>
 
             <div class="view-toggle-btns">
@@ -261,7 +259,6 @@
             </div>
         </div>
 
-        <!-- סינונים חכמים (Smart Filters) -->
         <div class="smart-filters-row">
             <button class="smart-filter-btn" id="smartFilterExcel" onclick="toggleSmartFilter('excellent')"><i class="fa-solid fa-award"></i> הצג רק ספקים מצטיינים (4.5 ומעלה)</button>
             <button class="smart-filter-btn" id="smartFilterNoFeedback" onclick="toggleSmartFilter('no_feedback')"><i class="fa-solid fa-comment-slash"></i> הצג ספקים ללא חוות דעת</button>
@@ -314,13 +311,26 @@
         </div>
     </div>
 
-    <!-- מסך ניהול מערכת (למנהל על בלבד) -->
+    <!-- מסך ניהול מערכת אדמין מתקדם -->
     <div id="usersSection" class="view-section">
+        
+        <!-- סרגל גיבוי ופעולות מערכת -->
+        <div style="background:var(--card-bg); padding:15px 20px; border-radius:16px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+                <h3 style="color:var(--primary); font-size:18px;"><i class="fa-solid fa-gears"></i> ניהול אחורי - אדמין ראשי</h3>
+                <p style="font-size:12px; color:var(--text-muted);">שליטה במשתמשים, הרשאות קטגוריה וגיבוי נתוני המערכת</p>
+            </div>
+            <div style="display:flex; gap:10px;">
+                <button class="action-btn" style="background:var(--primary); color:white;" onclick="exportFullSystemData()"><i class="fa-solid fa-download"></i> גיבוי נתונים מלא (JSON)</button>
+            </div>
+        </div>
+
+        <!-- הוספת משתמש חדש -->
         <div style="background:var(--card-bg); padding:20px; border-radius:16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); margin-bottom:20px;">
-            <h3 style="color:var(--primary); margin-bottom:15px;"><i class="fa-solid fa-user-plus"></i> הוספת משתמש חדש למערכת</h3>
+            <h3 style="color:var(--primary); margin-bottom:15px;"><i class="fa-solid fa-user-plus"></i> הוספת משתמש חדש</h3>
             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px;">
                 <div class="form-group"><label>שם מלא</label><input type="text" id="addFullName" placeholder="ישראל ישראלי"></div>
-                <div class="form-group"><label>שם משתמש (לחיבור)</label><input type="text" id="addUsername" placeholder="israel123"></div>
+                <div class="form-group"><label>שם משתמש</label><input type="text" id="addUsername" placeholder="israel123"></div>
                 <div class="form-group"><label>טלפון</label><input type="text" id="addPhone" placeholder="0501234567"></div>
                 <div class="form-group"><label>תפקיד במערכת</label><input type="text" id="addTitle" placeholder="מנהל רכש / סניף"></div>
                 <div class="form-group"><label>סיסמת חיבור</label><input type="text" id="addPassword" placeholder="בחר סיסמה"></div>
@@ -335,41 +345,45 @@
                 </div>
             </div>
             <div class="form-group" style="margin-top:10px;">
-                <label>גישה לקטגוריות ספקים (השאר ריק לגישה מלאה)</label>
-                <div id="categoryAccessCheckboxes" style="display: flex; gap: 15px; flex-wrap: wrap; background: var(--bg); padding: 10px; border-radius: 8px;"></div>
+                <label>הרשאת צפייה בקטגוריות ספקים (השאר ריק לגישה מלאה לכל הקטגוריות)</label>
+                <div id="categoryAccessCheckboxes" style="display: flex; gap: 15px; flex-wrap: wrap; background: var(--bg); padding: 12px; border-radius: 8px; border:1px solid var(--border);"></div>
             </div>
             <button class="action-btn" style="background:var(--success); color:white; margin-top:15px; padding:10px 20px;" onclick="createNewUser()">צור משתמש חדש</button>
         </div>
 
-        <!-- ניהול קטגוריות דינמיות -->
+        <!-- ניהול קטגוריות -->
         <div style="background:var(--card-bg); padding:20px; border-radius:16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); margin-bottom:20px;">
             <h3 style="color:var(--primary); margin-bottom:15px;"><i class="fa-solid fa-tags"></i> ניהול קטגוריות במערכת</h3>
             <div style="display:flex; gap:12px; align-items:flex-end;">
-                <div class="form-group" style="flex:1;"><label>שם קטגוריה חדשה</label><input type="text" id="newCategoryInput" placeholder="למשל: ספורט, מזון..."></div>
+                <div class="form-group" style="flex:1;"><label>שם קטגוריה חדשה</label><input type="text" id="newCategoryInput" placeholder="למשל: תחבורה, ציוד רפואי..."></div>
                 <button class="action-btn" style="background:var(--success); color:white; height:41px;" onclick="addDynamicCategory()">הוסף קטגוריה</button>
             </div>
         </div>
 
+        <!-- רשימת משתמשים קיימים -->
         <div style="background:var(--card-bg); padding:20px; border-radius:16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
-            <h3 style="color:var(--text); margin-bottom:10px;"><i class="fa-solid fa-users"></i> רשימת משתמשים קיימים</h3>
-            <table class="user-table">
-                <thead>
-                    <tr>
-                        <th>שם מלא</th>
-                        <th>שם משתמש</th>
-                        <th>תפקיד</th>
-                        <th>הרשאה</th>
-                        <th>גישה לקטגוריות</th>
-                        <th>פעולות</th>
-                    </tr>
-                </thead>
-                <tbody id="usersTableBody"></tbody>
-            </table>
+            <h3 style="color:var(--text); margin-bottom:10px;"><i class="fa-solid fa-users"></i> ניהול משתמשים וסיסמאות</h3>
+            <div style="overflow-x:auto;">
+                <table class="user-table">
+                    <thead>
+                        <tr>
+                            <th>שם מלא</th>
+                            <th>שם משתמש</th>
+                            <th>סיסמה</th>
+                            <th>תפקיד</th>
+                            <th>הרשאה</th>
+                            <th>קטגוריות מורשות</th>
+                            <th>פעולות ניהול</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTableBody"></tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>
 
-<!-- מודאל פרופיל ספק מלא -->
+<!-- מודאל פרופיל ספק -->
 <div class="modal" id="vendorProfileModal" onclick="closeProfileModalOnOutsideClick(event)">
     <div class="modal-content" style="max-width: 600px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; border-bottom:2px solid var(--primary); padding-bottom:10px;">
@@ -378,7 +392,6 @@
         </div>
         <div id="profileDetails"></div>
 
-        <!-- אנשי קשר מרובים -->
         <div class="inner-section">
             <div class="inner-title"><i class="fa-solid fa-users"></i> אנשי קשר נוספים</div>
             <div id="profContactsList" style="margin-bottom:10px; font-size:13px;"></div>
@@ -390,18 +403,16 @@
             </div>
         </div>
 
-        <!-- קישורים למסמכים -->
         <div class="inner-section">
             <div class="inner-title"><i class="fa-solid fa-file-pdf"></i> מסמכים ונספחים חיצוניים</div>
             <div id="profDocsList" style="margin-bottom:10px; font-size:13px;"></div>
             <div id="addDocArea" style="display:none; gap:5px; margin-top:5px;">
-                <input type="text" id="docTitle" placeholder="שם המסמך (למשל חוזה)" style="flex:1; padding:5px; font-size:12px;">
-                <input type="text" id="docUrl" placeholder="קישור ל-Drive/Dropbox" style="flex:2; padding:5px; font-size:12px;">
+                <input type="text" id="docTitle" placeholder="שם המסמך" style="flex:1; padding:5px; font-size:12px;">
+                <input type="text" id="docUrl" placeholder="קישור ל-Drive" style="flex:2; padding:5px; font-size:12px;">
                 <button class="action-btn" onclick="saveDocLink()" style="padding:5px 10px; background:var(--success); color:white;"><i class="fa-solid fa-plus"></i></button>
             </div>
         </div>
 
-        <!-- הערות ופתקים אישיים (Notes) -->
         <div class="inner-section">
             <div class="inner-title"><i class="fa-solid fa-sticky-note"></i> פתקים והערות</div>
             <div id="profNotesList" style="margin-bottom:10px; max-height:120px; overflow-y:auto; font-size:13px; background:var(--bg); padding:8px; border-radius:8px;"></div>
@@ -411,9 +422,8 @@
             </div>
         </div>
 
-        <!-- חוות דעת ותגובות -->
         <div class="inner-section">
-            <div class="inner-title"><i class="fa-solid fa-comments"></i> היסטוריית ביקורות ופידבק מהשטח</div>
+            <div class="inner-title"><i class="fa-solid fa-comments"></i> היסטוריית ביקורות ופידבק</div>
             <div id="profReviewsList" style="margin-bottom:10px; max-height:150px; overflow-y:auto; background:var(--bg); padding:10px; border-radius:8px; font-size:13px;"></div>
         </div>
 
@@ -423,17 +433,16 @@
     </div>
 </div>
 
-<!-- מודאל הוספת איש קשר וביקורת ספק -->
+<!-- מודאל פידבק -->
 <div class="modal" id="userFeedbackModal">
     <div class="modal-content">
         <h3 style="margin-bottom: 15px; color: var(--primary);"><i class="fa-solid fa-user-plus"></i> הוספת איש קשר וביקורת ספק</h3>
         <input type="hidden" id="feedbackVendorIndex">
         <div class="form-group">
-            <label>שם איש הקשר החדש (דורש אישור מנהל)</label>
+            <label>שם איש הקשר החדש</label>
             <input type="text" id="newUserContact" placeholder="שם מלא ותפקיד">
         </div>
         <div class="form-group"><label>טלפון איש קשר</label><input type="text" id="newUserPhone" placeholder="מספר נייד"></div>
-        
         <div class="form-group">
             <label>דירוג כוכבים</label>
             <select id="userRating">
@@ -441,10 +450,9 @@
             </select>
         </div>
         <div class="form-group">
-            <label>חוות דעת מלל חופשי (יופיע בפרופיל הספק)</label>
-            <textarea id="userReviewText" placeholder="כתוב פידבק קצר על הספק, עמידה בזמנים, איכות השירות..."></textarea>
+            <label>חוות דעת מלל חופשי</label>
+            <textarea id="userReviewText" placeholder="כתוב פידבק קצר על הספק..."></textarea>
         </div>
-
         <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:20px;">
             <button class="action-btn" onclick="closeFeedbackModal()">ביטול</button>
             <button class="action-btn" style="background:var(--primary); color:white;" onclick="submitFeedback()">שמור ושלח</button>
@@ -452,7 +460,7 @@
     </div>
 </div>
 
-<!-- מודאל עריכת ספק מנהל -->
+<!-- מודאל ניהול מנהל -->
 <div class="modal" id="adminVendorModal">
     <div class="modal-content">
         <h3 style="margin-bottom:15px; color:var(--primary);">הגדרות מנהל וסטטוס ספק</h3>
@@ -468,7 +476,7 @@
         <div class="form-group">
             <label>סוג עסקה ותנאי תשלום</label>
             <select id="admDealType">
-                <option value="שוטף + 30">שוטף + 30</option><option value="שוטף + 60">שוטף + 60</option><option value="נותן שירות">נותן שירות</option>
+                <option value="שוטף + 30">שוטף + 30</option><option value="שוטף + 60">שוטף + 60</option><option value="שוטף + 90">שוטף + 90</option><option value="נותן שירות">נותן שירות</option>
             </select>
         </div>
         <div class="form-group"><label>אתר אינטרנט</label><input type="text" id="admWebsite"></div>
@@ -480,10 +488,18 @@
 </div>
 
 <script>
+    // רשימת הספקים המלאה של דרור בתי חינוך
     let vendors = [
-        { id: "101", name: "אלקטרוניקה וציוד היקפי בע\"מ", category: "ציוד משרדי", region: "מרכז", status: "פעיל", dealType: "שוטף + 30", rating: 4.8, phone: "03-1234567", contact: "ישראל ישראלי", website: "https://example.com", reviews: [{author: "אביב", text: "שירות מצוין ותגובה מהירה!", rating: 5}], docs: [], notes: [], secondaryContacts: [] },
-        { id: "102", name: "ניקיון ותחזוקה מקיפה", category: "תחזוקה", region: "צפון", status: "פעיל", dealType: "שוטף + 60", rating: 4.2, phone: "04-9876543", contact: "יוסי כהן", website: "", reviews: [], docs: [], notes: [], secondaryContacts: [] },
-        { id: "103", name: "קייטרינג ואירוחים דרור", category: "מזון", region: "דרום", status: "מוקפא", dealType: "נותן שירות", rating: 3.5, phone: "08-5554433", contact: "דנה לוי", website: "", reviews: [], docs: [], notes: [], secondaryContacts: [] }
+        { id: "513482910", name: "אלקטרוניקה וציוד היקפי בע\"מ", category: "ציוד משרדי", region: "מרכז", status: "פעיל", dealType: "שוטף + 30", rating: 4.8, phone: "03-5123456", contact: "ישראל ישראלי", website: "https://example.com", reviews: [{author: "אביב", text: "שירות מצוין ותגובה מהירה!", rating: 5}], docs: [], notes: [], secondaryContacts: [] },
+        { id: "512938475", name: "ניקיון ותחזוקה מקיפה", category: "תחזוקה", region: "צפון", status: "פעיל", dealType: "שוטף + 60", rating: 4.2, phone: "04-8765432", contact: "יוסי כהן", website: "", reviews: [], docs: [], notes: [], secondaryContacts: [] },
+        { id: "514820194", name: "קייטרינג ואירוחים דרור", category: "מזון", region: "דרום", status: "מוקפא", dealType: "נותן שירות", rating: 3.5, phone: "08-6543210", contact: "דנה לוי", website: "", reviews: [], docs: [], notes: [], secondaryContacts: [] },
+        { id: "515938201", name: "טכנולוגיות מחשוב ורשתות", category: "מחשוב וטכנולוגיה", region: "מרכז", status: "פעיל", dealType: "שוטף + 30", rating: 4.9, phone: "03-9876543", contact: "אלון מזרחי", website: "https://tech-dror.co.il", reviews: [{author: "שני", text: "ציוד איכותי ותמיכה טכנית מעולה", rating: 5}], docs: [], notes: [], secondaryContacts: [{name: "מיכאל", role: "טכנאי ראשי", phone: "050-1112233"}] },
+        { id: "516839201", name: "הסעות וטיולים הצפון", category: "תחבורה", region: "צפון", status: "פעיל", dealType: "שוטף + 60", rating: 4.6, phone: "04-6549870", contact: "אבי חסון", website: "", reviews: [], docs: [], notes: [], secondaryContacts: [] },
+        { id: "517482910", name: "ספרי לימוד וציוד לימודי", category: "ציוד משרדי", region: "ירושלים", status: "פעיל", dealType: "שוטף + 30", rating: 4.4, phone: "02-5321456", contact: "רחל אברהם", website: "", reviews: [], docs: [], notes: [], secondaryContacts: [] },
+        { id: "518392019", name: "מערכות מיזוג ואוורור מתקדמות", category: "תחזוקה", region: "מרכז", status: "פעיל", dealType: "שוטף + 60", rating: 4.1, phone: "03-7654321", contact: "גדעון צור", website: "", reviews: [], docs: [], notes: [], secondaryContacts: [] },
+        { id: "519201928", name: "ריהוט משרדי ופדגוגי", category: "ציוד משרדי", region: "דרום", status: "פעיל", dealType: "שוטף + 30", rating: 4.7, phone: "08-9123456", contact: "מירי שטרן", website: "https://furniture-dror.co.il", reviews: [], docs: [], notes: [], secondaryContacts: [] },
+        { id: "520192837", name: "אבטחה ושירותי שמירה", category: "תחזוקה", region: "מרכז", status: "פעיל", dealType: "נותן שירות", rating: 4.3, phone: "03-4567890", contact: "דוד בן דוד", website: "", reviews: [], docs: [], notes: [], secondaryContacts: [] },
+        { id: "521092834", name: "שירותי דפוס והפקה", category: "ציוד משרדי", region: "ירושלים", status: "פעיל", dealType: "שוטף + 30", rating: 4.5, phone: "02-6789012", contact: "נועה קליין", website: "", reviews: [], docs: [], notes: [], secondaryContacts: [] }
     ];
 
     let dynamicCategories = ["ציוד משרדי", "תחזוקה", "מזון", "מחשוב וטכנולוגיה", "תחבורה"];
@@ -507,7 +523,6 @@
     let chatMessages = [];
     let currentModalVendorIndex = null;
 
-    // התחלת המערכת
     window.onload = function() {
         loadDataFromStorage();
         populateCategorySelects();
@@ -519,6 +534,9 @@
         
         const savedCategories = localStorage.getItem('dror_categories');
         if (savedCategories) dynamicCategories = JSON.parse(savedCategories);
+
+        const savedVendors = localStorage.getItem('dror_vendors_data');
+        if (savedVendors) vendors = JSON.parse(savedVendors);
 
         const savedTasks = localStorage.getItem('dror_tasks');
         if (savedTasks) tasks = JSON.parse(savedTasks);
@@ -566,7 +584,7 @@
             "שם משתמש": "guest",
             "הרשאה": "אורח",
             "תפקיד": "צפייה בלבד",
-            "קטגוריות": [] // ריק = כל הקטגוריות, או מוגדר לפי צורך
+            "קטגוריות": []
         };
         initApp();
     }
@@ -586,7 +604,6 @@
         document.getElementById('lblUserName').innerText = currentUser["שם מלא"];
         document.getElementById('lblUserRole').innerText = currentUser["הרשאה"];
 
-        // התאמת הרשאות ספציפיות בתפריט
         const isSuperAdmin = currentUser["הרשאה"] === 'מנהל על';
         const isAdmin = currentUser["הרשאה"] === 'מנהל' || isSuperAdmin;
 
@@ -607,7 +624,6 @@
         const categoryFilter = document.getElementById('categoryFilter');
         categoryFilter.innerHTML = '<option value="all">כל הקטגוריות</option>';
 
-        // סינון קטגוריות דינמי לפי הרשאות המשתמש הישיר
         let allowedCategories = dynamicCategories;
         if (currentUser && currentUser["קטגוריות"] && currentUser["קטגוריות"].length > 0) {
             allowedCategories = dynamicCategories.filter(cat => currentUser["קטגוריות"].includes(cat));
@@ -620,13 +636,12 @@
             categoryFilter.appendChild(opt);
         });
 
-        // עדכון צ'קבוקסים במסך ניהול משתמשים
         const cbContainer = document.getElementById('categoryAccessCheckboxes');
         if (cbContainer) {
             cbContainer.innerHTML = '';
             dynamicCategories.forEach(cat => {
                 cbContainer.innerHTML += `
-                    <label style="font-size:12px; cursor:pointer;">
+                    <label style="font-size:13px; cursor:pointer; display:flex; align-items:center; gap:5px;">
                         <input type="checkbox" value="${cat}" class="user-cat-cb"> ${cat}
                     </label>
                 `;
@@ -636,11 +651,9 @@
 
     function getVisibleVendors() {
         return vendors.filter(v => {
-            // הגבלת מוקפאים לאורחים ומשתמשים רגילים
             if ((currentUser["הרשאה"] === 'אורח' || currentUser["הרשאה"] === 'משתמש רגיל') && v.status === 'מוקפא') {
                 return false;
             }
-            // הגבלת קטגוריות לפי משתמש
             if (currentUser["קטגוריות"] && currentUser["קטגוריות"].length > 0) {
                 if (!currentUser["קטגוריות"].includes(v.category)) return false;
             }
@@ -667,7 +680,6 @@
             list = list.filter(v => favorites.includes(v.id));
         }
 
-        // פילטר חיפוש
         list = list.filter(v => {
             const matchSearch = v.name.toLowerCase().includes(searchVal) ||
                                 v.id.includes(searchVal) ||
@@ -686,7 +698,7 @@
 
         const sliceList = list.slice(0, visibleCount);
 
-        sliceList.forEach((v, index) => {
+        sliceList.forEach((v) => {
             const isFav = favorites.includes(v.id);
             const isAdmin = currentUser["הרשאה"] === 'מנהל' || currentUser["הרשאה"] === 'מנהל על';
 
@@ -770,7 +782,6 @@
         } else if (view === 'requests') {
             document.getElementById('navRequests').classList.add('active');
             document.getElementById('requestsSection').classList.add('active');
-            renderRequests();
         } else if (view === 'chat') {
             document.getElementById('navChat').classList.add('active');
             document.getElementById('chatSection').classList.add('active');
@@ -842,22 +853,18 @@
     }
 
     function renderModalSubLists(v) {
-        // אנשי קשר
         const contactsList = document.getElementById('profContactsList');
         contactsList.innerHTML = (v.secondaryContacts && v.secondaryContacts.length) ? 
             v.secondaryContacts.map(c => `<div>👤 <b>${c.name}</b> (${c.role}): ${c.phone}</div>`).join('') : 'אין אנשי קשר נוספים';
 
-        // מסמכים
         const docsList = document.getElementById('profDocsList');
         docsList.innerHTML = (v.docs && v.docs.length) ? 
             v.docs.map(d => `<div>📄 <a href="${d.url}" target="_blank">${d.title}</a></div>`).join('') : 'אין מסמכים מצורפים';
 
-        // הערות
         const notesList = document.getElementById('profNotesList');
         notesList.innerHTML = (v.notes && v.notes.length) ? 
             v.notes.map(n => `<div>📌 ${n}</div>`).join('') : 'אין פתקים';
 
-        // ביקורות
         const revList = document.getElementById('profReviewsList');
         revList.innerHTML = (v.reviews && v.reviews.length) ? 
             v.reviews.map(r => `<div style="margin-bottom:6px;"><b>${r.author}:</b> ${r.text} (${'★'.repeat(r.rating)})</div>`).join('') : 'אין חוות דעת';
@@ -880,6 +887,7 @@
 
         if (!vendors[currentModalVendorIndex].secondaryContacts) vendors[currentModalVendorIndex].secondaryContacts = [];
         vendors[currentModalVendorIndex].secondaryContacts.push({ name, role, phone });
+        localStorage.setItem('dror_vendors_data', JSON.stringify(vendors));
 
         document.getElementById('secContactName').value = '';
         document.getElementById('secContactRole').value = '';
@@ -895,6 +903,7 @@
 
         if (!vendors[currentModalVendorIndex].docs) vendors[currentModalVendorIndex].docs = [];
         vendors[currentModalVendorIndex].docs.push({ title, url });
+        localStorage.setItem('dror_vendors_data', JSON.stringify(vendors));
 
         document.getElementById('docTitle').value = '';
         document.getElementById('docUrl').value = '';
@@ -908,12 +917,12 @@
 
         if (!vendors[currentModalVendorIndex].notes) vendors[currentModalVendorIndex].notes = [];
         vendors[currentModalVendorIndex].notes.push(text);
+        localStorage.setItem('dror_vendors_data', JSON.stringify(vendors));
 
         document.getElementById('noteTextInput').value = '';
         renderModalSubLists(vendors[currentModalVendorIndex]);
     }
 
-    /* מודאל פידבק */
     function openFeedbackModal(id, e) {
         if (e) e.stopPropagation();
         document.getElementById('feedbackVendorIndex').value = id;
@@ -934,16 +943,15 @@
             if (!v.reviews) v.reviews = [];
             v.reviews.push({ author: currentUser["שם מלא"], text, rating });
             
-            // עדכון ממוצע דירוג
             const totalRating = v.reviews.reduce((acc, r) => acc + r.rating, 0);
             v.rating = parseFloat((totalRating / v.reviews.length).toFixed(1));
 
+            localStorage.setItem('dror_vendors_data', JSON.stringify(vendors));
             renderVendors();
             closeFeedbackModal();
         }
     }
 
-    /* מודאל ניהול מנהל */
     function openAdminModal(id, e) {
         if (e) e.stopPropagation();
         const v = vendors.find(item => item.id === id);
@@ -971,13 +979,14 @@
             v.dealType = document.getElementById('admDealType').value;
             v.website = document.getElementById('admWebsite').value;
 
+            localStorage.setItem('dror_vendors_data', JSON.stringify(vendors));
             renderDashboard();
             renderVendors();
             closeAdminModal();
         }
     }
 
-    /* ניהול קטגוריות ומשתמשים */
+    /* ניהול קטגוריות ומשתמשים מתקדם באדמין */
     function addDynamicCategory() {
         const input = document.getElementById('newCategoryInput');
         const val = input.value.trim();
@@ -986,6 +995,7 @@
             localStorage.setItem('dror_categories', JSON.stringify(dynamicCategories));
             input.value = '';
             populateCategorySelects();
+            renderUsersTable();
             alert('קטגוריה נוספה בהצלחה!');
         }
     }
@@ -1036,17 +1046,36 @@
         systemUsers.forEach((usr, idx) => {
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td>${usr["שם מלא"]}</td>
+                <td><b>${usr["שם מלא"]}</b></td>
                 <td>${usr["שם משתמש"]}</td>
+                <td><input type="text" value="${usr["סיסמה"]}" onchange="updateUserPassword(${idx}, this.value)" style="padding:4px; font-size:12px; width:90px; text-align:center;"></td>
                 <td>${usr["תפקיד"]}</td>
-                <td><b>${usr["הרשאה"]}</b></td>
-                <td>${(usr["קטגוריות"] && usr["קטגוריות"].length) ? usr["קטגוריות"].join(', ') : 'גישה מלאה'}</td>
                 <td>
-                    <button class="action-btn" style="background:var(--danger); color:white;" onclick="deleteUser(${idx})"><i class="fa-solid fa-trash"></i></button>
+                    <select onchange="updateUserPermission(${idx}, this.value)" style="padding:4px; font-size:12px;">
+                        <option value="אורח" ${usr["הרשאה"] === 'אורח' ? 'selected' : ''}>אורח</option>
+                        <option value="משתמש רגיל" ${usr["הרשאה"] === 'משתמש רגיל' ? 'selected' : ''}>משתמש רגיל</option>
+                        <option value="מנהל" ${usr["הרשאה"] === 'מנהל' ? 'selected' : ''}>מנהל</option>
+                        <option value="מנהל על" ${usr["הרשאה"] === 'מנהל על' ? 'selected' : ''}>מנהל על</option>
+                    </select>
+                </td>
+                <td>${(usr["קטגוריות"] && usr["קטגוריות"].length) ? usr["קטגוריות"].join(', ') : '<span style="color:var(--success); font-weight:bold;">כל הקטגוריות</span>'}</td>
+                <td>
+                    <button class="action-btn" style="background:var(--danger); color:white;" onclick="deleteUser(${idx})"><i class="fa-solid fa-trash"></i> מחק</button>
                 </td>
             `;
             tbody.appendChild(tr);
         });
+    }
+
+    function updateUserPassword(idx, newPass) {
+        if (!newPass.trim()) return;
+        systemUsers[idx]["סיסמה"] = newPass.trim();
+        localStorage.setItem('dror_users', JSON.stringify(systemUsers));
+    }
+
+    function updateUserPermission(idx, newPerm) {
+        systemUsers[idx]["הרשאה"] = newPerm;
+        localStorage.setItem('dror_users', JSON.stringify(systemUsers));
     }
 
     function deleteUser(idx) {
@@ -1055,6 +1084,22 @@
             localStorage.setItem('dror_users', JSON.stringify(systemUsers));
             renderUsersTable();
         }
+    }
+
+    function exportFullSystemData() {
+        const fullBackup = {
+            users: systemUsers,
+            categories: dynamicCategories,
+            vendors: vendors,
+            tasks: tasks,
+            chat: chatMessages
+        };
+
+        const blob = new Blob([JSON.stringify(fullBackup, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `dror_system_backup_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
     }
 
     /* צ'אט */
