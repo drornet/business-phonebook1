@@ -176,11 +176,11 @@
             <label>סיסמה אישית</label>
             <div class="password-container">
                 <input type="password" id="loginPassword" placeholder="••••••••">
-                <i class="fa-solid fa-eye toggle-password-icon" id="togglePasswordBtn"></i>
+                <i class="fa-solid fa-eye toggle-password-icon" id="togglePasswordBtn" onclick="togglePasswordVisibility('loginPassword', 'togglePasswordBtn')"></i>
             </div>
         </div>
         
-        <button class="action-btn" id="submitLoginBtn" style="background: var(--primary); color: white; width: 100%; padding: 12px; font-size: 16px; margin-top: 15px;">התחבר</button>
+        <button class="action-btn" id="submitLoginBtn" onclick="handleLogin()" style="background: var(--primary); color: white; width: 100%; padding: 12px; font-size: 16px; margin-top: 15px;">התחבר</button>
         
         <div style="margin-top: 20px; border-top: 1px dashed var(--border); padding-top: 15px;">
             <button class="action-btn" id="guestLoginBtn" onclick="loginAsGuest()" style="background: var(--border); color: var(--text); width: 100%; padding: 10px; font-size: 14px;"><i class="fa-solid fa-user-secret"></i> כניסה מהירה כאורח (צפייה בלבד)</button>
@@ -196,7 +196,7 @@
             <button class="theme-toggle" onclick="toggleDarkMode()"><i class="fa-solid fa-moon"></i></button>
             <div class="user-welcome-badge">
                 <span><i class="fa-solid fa-user-circle" style="color:var(--primary)"></i> שלום, <span id="lblUserName">—</span> (<span id="lblUserRole">—</span>)</span>
-                <button id="logoutBtn" style="border:none; background:transparent; color:var(--danger); cursor:pointer; font-weight:bold; margin-right:10px;"><i class="fa-solid fa-right-from-bracket"></i> התנתק</button>
+                <button id="logoutBtn" onclick="logout()" style="border:none; background:transparent; color:var(--danger); cursor:pointer; font-weight:bold; margin-right:10px;"><i class="fa-solid fa-right-from-bracket"></i> התנתק</button>
             </div>
         </div>
     </header>
@@ -480,19 +480,24 @@
 </div>
 
 <script>
-    let vendors = [];
-    let dynamicCategories = [];
+    let vendors = [
+        { id: "101", name: "אלקטרוניקה וציוד היקפי בע\"מ", category: "ציוד משרדי", region: "מרכז", status: "פעיל", dealType: "שוטף + 30", rating: 4.8, phone: "03-1234567", contact: "ישראל ישראלי", website: "https://example.com", reviews: [{author: "אביב", text: "שירות מצוין ותגובה מהירה!", rating: 5}], docs: [], notes: [], secondaryContacts: [] },
+        { id: "102", name: "ניקיון ותחזוקה מקיפה", category: "תחזוקה", region: "צפון", status: "פעיל", dealType: "שוטף + 60", rating: 4.2, phone: "04-9876543", contact: "יוסי כהן", website: "", reviews: [], docs: [], notes: [], secondaryContacts: [] },
+        { id: "103", name: "קייטרינג ואירוחים דרור", category: "מזון", region: "דרום", status: "מוקפא", dealType: "נותן שירות", rating: 3.5, phone: "08-5554433", contact: "דנה לוי", website: "", reviews: [], docs: [], notes: [], secondaryContacts: [] }
+    ];
+
+    let dynamicCategories = ["ציוד משרדי", "תחזוקה", "מזון", "מחשוב וטכנולוגיה", "תחבורה"];
     
-    // רשימת משתמשים ראשונית (כולל הרשאות)
     let defaultUsers = [
-        { "שם מלא": "אביב שטרית", "שם משתמש": "אביב שטרית", "טלפון": "—", "סיסמה": "Dror2026!", "הרשאה": "מנהל על", "תפקיד": "מנהל מערכת ראשי", "קטגוריות": [] }
+        { "שם מלא": "אביב שטרית", "שם משתמש": "אביב שטרית", "טלפון": "—", "סיסמה": "Dror2026!", "הרשאה": "מנהל על", "תפקיד": "מנהל מערכת ראשי", "קטגוריות": [] },
+        { "שם מלא": "משתמש דוגמה", "שם משתמש": "user", "טלפון": "0500000000", "סיסמה": "1234", "הרשאה": "משתמש רגיל", "תפקיד": "רכז שטח", "קטגוריות": ["ציוד משרדי", "מזון"] }
     ];
     let systemUsers = [];
 
     let currentUser = null;
     let currentMode = 'all';
     let currentLayout = 'grid';
-    let currentSmartFilter = 'all'; // excellent, no_feedback
+    let currentSmartFilter = 'all'; 
     const itemsToShow = 30;
     let visibleCount = 30;
 
@@ -500,883 +505,491 @@
     let requests = [];
     let tasks = [];
     let chatMessages = [];
-    let systemLogs = []; // יומן שינויים (מי שינה מה ומתי)
+    let currentModalVendorIndex = null;
 
-    let currentOpenVendorIndex = null;
+    // התחלת המערכת
+    window.onload = function() {
+        loadDataFromStorage();
+        populateCategorySelects();
+    };
 
-    document.addEventListener("DOMContentLoaded", function() {
-        // טעינת הגדרות מצב כהה
-        if(localStorage.getItem('dark_mode') === 'enabled') {
-            document.body.classList.add('dark-mode');
-        }
-
-        // טעינת משתמשים
-        try {
-            systemUsers = JSON.parse(localStorage.getItem('dror_system_users'));
-            if(!systemUsers || systemUsers.length === 0) {
-                systemUsers = defaultUsers;
-                localStorage.setItem('dror_system_users', JSON.stringify(systemUsers));
-            }
-        } catch(e) { systemUsers = defaultUsers; }
-
-        // טעינת קטגוריות דינמיות
-        try { dynamicCategories = JSON.parse(localStorage.getItem('dror_categories')) || []; } catch(e){}
-
-        // טעינת משימות
-        try { tasks = JSON.parse(localStorage.getItem('dror_tasks')) || []; } catch(e){}
-
-        // טעינת היסטוריית צ'אט
-        try { chatMessages = JSON.parse(localStorage.getItem('dror_chat_msg')) || []; } catch(e){}
-
-        // טעינת יומן שינויים
-        try { systemLogs = JSON.parse(localStorage.getItem('dror_system_logs')) || []; } catch(e){}
-
-        const eyeBtn = document.getElementById('togglePasswordBtn');
-        if(eyeBtn) { eyeBtn.addEventListener('click', togglePasswordVisibility); }
-
-        const loginBtn = document.getElementById('submitLoginBtn');
-        if(loginBtn) { loginBtn.addEventListener('click', handleLogin); }
+    function loadDataFromStorage() {
+        const savedUsers = localStorage.getItem('dror_users');
+        systemUsers = savedUsers ? JSON.parse(savedUsers) : [...defaultUsers];
         
-        const logoutBtn = document.getElementById('logoutBtn');
-        if(logoutBtn) { logoutBtn.addEventListener('click', handleLogout); }
+        const savedCategories = localStorage.getItem('dror_categories');
+        if (savedCategories) dynamicCategories = JSON.parse(savedCategories);
 
-        try {
-            if(sessionStorage.getItem('active_user')) {
-                currentUser = JSON.parse(sessionStorage.getItem('active_user'));
-            }
-        } catch(e){}
+        const savedTasks = localStorage.getItem('dror_tasks');
+        if (savedTasks) tasks = JSON.parse(savedTasks);
 
-        // טעינת מועדפים
-        try { favorites = JSON.parse(localStorage.getItem('dror_favorites')) || []; } catch(e){}
+        const savedChat = localStorage.getItem('dror_chat');
+        if (savedChat) chatMessages = JSON.parse(savedChat);
+    }
 
-        loadSystemData();
-    });
+    function togglePasswordVisibility(inputId, iconId) {
+        const input = document.getElementById(inputId);
+        const icon = document.getElementById(iconId);
+        if (input.type === "password") {
+            input.type = "text";
+            icon.classList.remove("fa-eye");
+            icon.classList.add("fa-eye-slash");
+        } else {
+            input.type = "password";
+            icon.classList.remove("fa-eye-slash");
+            icon.classList.add("fa-eye");
+        }
+    }
 
     function toggleDarkMode() {
         document.body.classList.toggle('dark-mode');
-        if(document.body.classList.contains('dark-mode')) {
-            localStorage.setItem('dark_mode', 'enabled');
-        } else {
-            localStorage.setItem('dark_mode', 'disabled');
-        }
-    }
-
-    function togglePasswordVisibility() {
-        const passInput = document.getElementById('loginPassword');
-        const icon = document.getElementById('togglePasswordBtn');
-        if (!passInput || !icon) return;
-        
-        if (passInput.type === 'password') {
-            passInput.type = 'text';
-            icon.classList.remove('fa-eye');
-            icon.classList.add('fa-eye-slash');
-        } else {
-            passInput.type = 'password';
-            icon.classList.remove('fa-eye-slash');
-            icon.classList.add('fa-eye');
-        }
     }
 
     function handleLogin() {
-        const userIn = document.getElementById('loginUsername').value.trim();
-        const passIn = document.getElementById('loginPassword').value.trim();
-        const errLbl = document.getElementById('loginStatusText');
+        const u = document.getElementById('loginUsername').value.trim();
+        const p = document.getElementById('loginPassword').value.trim();
+        const status = document.getElementById('loginStatusText');
 
-        const found = systemUsers.find(u => (safeString(u['שם משתמש']) === userIn || safeString(u['שם מלא']) === userIn) && safeString(u['סיסמה']) === passIn);
-        
-        if(found) {
-            currentUser = { 
-                name: found['שם מלא'], 
-                role: found['הרשאה'], 
-                title: found['תפקיד'],
-                allowedCategories: found['קטגוריות'] || []
-            };
-            try { sessionStorage.setItem('active_user', JSON.stringify(currentUser)); } catch(e){}
-            if(errLbl) errLbl.innerText = "";
-            showMainApp();
+        const user = systemUsers.find(usr => usr["שם משתמש"] === u && usr["סיסמה"] === p);
+        if (user) {
+            currentUser = user;
+            status.innerText = "";
+            initApp();
         } else {
-            if(errLbl) errLbl.innerText = "שם משתמש או סיסמה שגויים!";
+            status.innerText = "שם משתמש או סיסמה שגויים!";
         }
     }
 
     function loginAsGuest() {
-        currentUser = { name: "אורח במערכת", role: "אורח", title: "צפייה בלבד", allowedCategories: [] };
-        try { sessionStorage.setItem('active_user', JSON.stringify(currentUser)); } catch(e){}
-        showMainApp();
-    }
-
-    function safeString(val) { return val === undefined || val === null ? '' : String(val).trim(); }
-
-    async function loadSystemData() {
-        try {
-            const vRes = await fetch('./vendors.xlsx');
-            if(vRes.ok) {
-                const vBuf = await vRes.arrayBuffer();
-                const vWb = XLSX.read(new Uint8Array(vBuf), { type: 'array' });
-                const jsonData = XLSX.utils.sheet_to_json(vWb.Sheets[vWb.SheetNames[0]]);
-                
-                vendors = jsonData.map(row => {
-                    const id = safeString(row['מס.ספק'] || row['מספר ספק'] || '0');
-                    let web = safeString(row['Web Site'] || row['אתר']);
-                    if (web && !web.startsWith('http')) web = 'https://' + web;
-                    return {
-                        id: id,
-                        name: safeString(row['שם ספק'] || row['שם'] || 'ספק כללי'),
-                        city: safeString(row['עיר'] || '—'),
-                        phone: safeString(row['טלפון']),
-                        email: safeString(row['e-mail'] || row['אימייל']),
-                        group: safeString(row['תחום עיסוק'] || row['תאור סוג ספק'] || 'כללי'),
-                        region: row['עיר'] && ['חיפה','קריות','עכו','נתניה','חדרה'].some(n => String(row['עיר']).includes(n)) ? 'צפון' : (row['עיר'] && ['באר שבע','אשדוד','אילת'].some(s => String(row['עיר']).includes(s)) ? 'דרום' : 'מרכז'),
-                        dealType: row['סוג עסקה'] || (id % 3 === 0 ? 'שוטף + 30' : id % 3 === 1 ? 'שוטף + 60' : 'נותן שירות'),
-                        products: row['מוצרים'] ? safeString(row['מוצרים']).split(',') : ['ציוד והספקה'],
-                        rating: parseInt(row['דירוג']) || 5,
-                        approvedContact: safeString(row['איש קשר'] || 'לא הוגדר'),
-                        website: web,
-                        fullAddress: safeString(row['כתובת']),
-                        openDate: row['תאריך פתיחה'] ? safeString(row['תאריך פתיחה']) : '—',
-                        status: row['סטטוס'] || 'פעיל',
-                        secondaryContacts: [],
-                        docs: [],
-                        notes: [],
-                        reviews: []
-                    };
-                });
-                try { 
-                    if(localStorage.getItem('cached_vendors_v6')) {
-                        const cached = JSON.parse(localStorage.getItem('cached_vendors_v6'));
-                        vendors = vendors.map(v => {
-                            const foundCached = cached.find(c => c.id === v.id);
-                            return foundCached ? { ...v, ...foundCached } : v;
-                        });
-                    }
-                } catch(e){}
-            }
-        } catch (e) { 
-            console.error("שגיאה בטעינת האקסל:", e); 
-        } finally {
-            if (currentUser) {
-                showMainApp();
-            } else {
-                document.getElementById('loginWrapper').style.display = 'flex';
-                document.getElementById('mainAppContainer').style.display = 'none';
-            }
-        }
-    }
-
-    function logAction(actionText) {
-        const log = {
-            id: Date.now(),
-            user: currentUser.name,
-            action: actionText,
-            timestamp: new Date().toLocaleString('he-IL')
+        currentUser = {
+            "שם מלא": "אורח במערכת",
+            "שם משתמש": "guest",
+            "הרשאה": "אורח",
+            "תפקיד": "צפייה בלבד",
+            "קטגוריות": [] // ריק = כל הקטגוריות, או מוגדר לפי צורך
         };
-        systemLogs.unshift(log);
-        localStorage.setItem('dror_system_logs', JSON.stringify(systemLogs));
-        renderBulletinBoard();
+        initApp();
     }
 
-    function renderBulletinBoard() {
-        const board = document.getElementById('bulletinContent');
-        if(!board) return;
-        if(systemLogs.length === 0) {
-            board.innerHTML = "אין שינויים או פעולות אחרונות במערכת.";
-            return;
-        }
-        
-        let html = '<ul style="list-style: none; padding-right: 0; max-height: 100px; overflow-y: auto;">';
-        systemLogs.slice(0, 5).forEach(l => {
-            html += `<li style="margin-bottom: 5px; font-size: 13px;"><strong style="color:var(--primary)">[${l.timestamp}]</strong> ${l.user}: ${l.action}</li>`;
-        });
-        html += '</ul>';
-        board.innerHTML = html;
+    function logout() {
+        currentUser = null;
+        document.getElementById('mainAppContainer').style.display = 'none';
+        document.getElementById('loginWrapper').style.display = 'flex';
+        document.getElementById('loginUsername').value = '';
+        document.getElementById('loginPassword').value = '';
     }
 
-    function showMainApp() {
+    function initApp() {
         document.getElementById('loginWrapper').style.display = 'none';
         document.getElementById('mainAppContainer').style.display = 'block';
-        document.getElementById('lblUserName').innerText = currentUser.name;
-        document.getElementById('lblUserRole').innerText = currentUser.role;
 
-        // התראת משימות פתוחות
-        updateTaskBadge();
+        document.getElementById('lblUserName').innerText = currentUser["שם מלא"];
+        document.getElementById('lblUserRole').innerText = currentUser["הרשאה"];
 
-        // חסימת פיצ'רים לפי הרשאה
-        if(currentUser.role === 'אורח') {
-            document.getElementById('navChat').style.display = 'none';
-            document.getElementById('navTasks').style.display = 'none';
-            document.getElementById('navRequests').style.display = 'none';
-            document.getElementById('btnExportExcel').style.display = 'none';
-            document.getElementById('statFrozenCard').style.display = 'none';
-        } else {
-            document.getElementById('navChat').style.display = 'inline-block';
-            document.getElementById('navTasks').style.display = 'inline-block';
-            document.getElementById('statFrozenCard').style.display = 'block';
-            
-            if(currentUser.role === 'מנהל' || currentUser.role === 'מנהל על') {
-                document.getElementById('navRequests').style.display = 'inline-block';
-                document.getElementById('btnExportExcel').style.display = 'inline-flex';
-            } else {
-                document.getElementById('navRequests').style.display = 'none';
-                document.getElementById('btnExportExcel').style.display = 'none';
-            }
-        }
+        // התאמת הרשאות ספציפיות בתפריט
+        const isSuperAdmin = currentUser["הרשאה"] === 'מנהל על';
+        const isAdmin = currentUser["הרשאה"] === 'מנהל' || isSuperAdmin;
 
-        if(currentUser.role === 'מנהל על') {
-            document.getElementById('navUsers').style.display = 'inline-block';
-            renderUsersTable();
-            buildCategoryCheckboxes();
-        } else {
-            document.getElementById('navUsers').style.display = 'none';
-        }
+        document.getElementById('navUsers').style.display = isSuperAdmin ? 'flex' : 'none';
+        document.getElementById('navRequests').style.display = isAdmin ? 'flex' : 'none';
+        document.getElementById('btnExportExcel').style.display = isAdmin ? 'inline-flex' : 'none';
 
-        buildCategoryFilter();
-        updateRequestBadge();
-        renderDashboard();
-        renderBulletinBoard();
-        renderVendors();
+        populateCategorySelects();
         populateTaskVendorSelect();
-        checkTaskReminders();
+        renderDashboard();
+        resetAndFilter();
+        renderChat();
+        renderTasks();
+        if (isSuperAdmin) renderUsersTable();
     }
 
-    function handleLogout() { try{sessionStorage.removeItem('active_user');}catch(e){} window.location.reload(); }
+    function populateCategorySelects() {
+        const categoryFilter = document.getElementById('categoryFilter');
+        categoryFilter.innerHTML = '<option value="all">כל הקטגוריות</option>';
 
-    function buildCategoryFilter() {
-        const categories = [...new Set(vendors.map(v => v.group))].filter(Boolean);
-        dynamicCategories.forEach(c => {
-            if(!categories.includes(c)) categories.push(c);
-        });
-
-        const select = document.getElementById('categoryFilter');
-        if(!select) return;
-        select.innerHTML = '<option value="all">כל הקטגוריות</option>';
-        categories.forEach(cat => {
-            if(currentUser.allowedCategories.length === 0 || currentUser.allowedCategories.includes(cat) || currentUser.role === 'מנהל על') {
-                const opt = document.createElement('option'); opt.value = cat; opt.innerText = cat; select.appendChild(opt);
-            }
-        });
-    }
-
-    function buildCategoryCheckboxes() {
-        const container = document.getElementById('categoryAccessCheckboxes');
-        if(!container) return;
-        const categories = [...new Set(vendors.map(v => v.group))].filter(Boolean);
-        dynamicCategories.forEach(c => { if(!categories.includes(c)) categories.push(c); });
-
-        container.innerHTML = '';
-        categories.forEach(cat => {
-            const lbl = document.createElement('label');
-            lbl.style.cssText = "display:flex; align-items:center; gap:5px; font-size:13px; cursor:pointer;";
-            lbl.innerHTML = `<input type="checkbox" name="user_cat_access" value="${cat}"> ${cat}`;
-            container.appendChild(lbl);
-        });
-    }
-
-    function toggleFavorite(id, event) {
-        event.stopPropagation();
-        if(currentUser.role === 'אורח') return;
-        if(favorites.includes(id)) { favorites = favorites.filter(f => f !== id); } 
-        else { favorites.push(id); }
-        localStorage.setItem('dror_favorites', JSON.stringify(favorites));
-        renderVendors(false);
-    }
-
-    function toggleSmartFilter(filterType) {
-        const btnExcel = document.getElementById('smartFilterExcel');
-        const btnNoFeed = document.getElementById('smartFilterNoFeedback');
-
-        if(currentSmartFilter === filterType) {
-            currentSmartFilter = 'all';
-            btnExcel.classList.remove('active');
-            btnNoFeed.classList.remove('active');
-        } else {
-            currentSmartFilter = filterType;
-            if(filterType === 'excellent') {
-                btnExcel.classList.add('active');
-                btnNoFeed.classList.remove('active');
-            } else {
-                btnNoFeed.classList.add('active');
-                btnExcel.classList.remove('active');
-            }
+        // סינון קטגוריות דינמי לפי הרשאות המשתמש הישיר
+        let allowedCategories = dynamicCategories;
+        if (currentUser && currentUser["קטגוריות"] && currentUser["קטגוריות"].length > 0) {
+            allowedCategories = dynamicCategories.filter(cat => currentUser["קטגוריות"].includes(cat));
         }
-        renderVendors(false);
+
+        allowedCategories.forEach(cat => {
+            const opt = document.createElement('option');
+            opt.value = cat;
+            opt.innerText = cat;
+            categoryFilter.appendChild(opt);
+        });
+
+        // עדכון צ'קבוקסים במסך ניהול משתמשים
+        const cbContainer = document.getElementById('categoryAccessCheckboxes');
+        if (cbContainer) {
+            cbContainer.innerHTML = '';
+            dynamicCategories.forEach(cat => {
+                cbContainer.innerHTML += `
+                    <label style="font-size:12px; cursor:pointer;">
+                        <input type="checkbox" value="${cat}" class="user-cat-cb"> ${cat}
+                    </label>
+                `;
+            });
+        }
     }
 
-    function renderDashboard() {
-        const isAdminOrSuper = currentUser.role === 'מנהל' || currentUser.role === 'מנהל על';
-        
-        let visibleVendors = vendors.filter(v => {
-            if (v.status === 'מוקפא' && !isAdminOrSuper) return false;
+    function getVisibleVendors() {
+        return vendors.filter(v => {
+            // הגבלת מוקפאים לאורחים ומשתמשים רגילים
+            if ((currentUser["הרשאה"] === 'אורח' || currentUser["הרשאה"] === 'משתמש רגיל') && v.status === 'מוקפא') {
+                return false;
+            }
+            // הגבלת קטגוריות לפי משתמש
+            if (currentUser["קטגוריות"] && currentUser["קטגוריות"].length > 0) {
+                if (!currentUser["קטגוריות"].includes(v.category)) return false;
+            }
             return true;
         });
-
-        document.getElementById('statTotal').innerText = visibleVendors.filter(v => v.status === 'פעיל').length;
-        document.getElementById('statCategories').innerText = [...new Set(visibleVendors.map(v => v.group))].length;
-        document.getElementById('statTopRated').innerText = visibleVendors.filter(v => v.rating >= 4.5).length;
-        document.getElementById('statFrozen').innerText = vendors.filter(v => v.status === 'מוקפא').length;
     }
 
-    function renderVendors(append = false) {
+    function resetAndFilter() {
+        visibleCount = itemsToShow;
+        renderVendors();
+    }
+
+    function renderVendors() {
         const grid = document.getElementById('vendorsGrid');
-        if (!grid) return;
-        
-        const searchInput = document.getElementById('searchInput');
-        const query = searchInput ? searchInput.value.toLowerCase() : '';
-        
-        const catSelect = document.getElementById('categoryFilter');
-        const selectedCat = catSelect ? catSelect.value : 'all';
-        
-        const regSelect = document.getElementById('regionFilter');
-        const selectedReg = regSelect ? regSelect.value : 'all';
+        grid.innerHTML = '';
 
-        if (!append) { grid.innerHTML = ''; visibleCount = itemsToShow; }
+        const searchVal = document.getElementById('searchInput').value.toLowerCase();
+        const selectedCat = document.getElementById('categoryFilter').value;
+        const selectedRegion = document.getElementById('regionFilter').value;
 
-        const isAdminOrSuper = currentUser.role === 'מנהל' || currentUser.role === 'מנהל על';
+        let list = getVisibleVendors();
 
-        let filtered = vendors.filter(v => {
-            if(v.status === 'מוקפא' && !isAdminOrSuper) return false;
+        if (currentMode === 'favorites') {
+            list = list.filter(v => favorites.includes(v.id));
+        }
 
-            if(currentUser.role !== 'מנהל על' && currentUser.allowedCategories.length > 0) {
-                if(!currentUser.allowedCategories.includes(v.group)) return false;
-            }
+        // פילטר חיפוש
+        list = list.filter(v => {
+            const matchSearch = v.name.toLowerCase().includes(searchVal) ||
+                                v.id.includes(searchVal) ||
+                                v.category.toLowerCase().includes(searchVal);
+            const matchCat = (selectedCat === 'all') || (v.category === selectedCat);
+            const matchRegion = (selectedRegion === 'all') || (v.region === selectedRegion);
 
-            const matchesSearch = v.name.toLowerCase().includes(query) || v.id.includes(query) || v.city.toLowerCase().includes(query) || (v.fullAddress && v.fullAddress.toLowerCase().includes(query));
-            const matchesCat = selectedCat === 'all' || v.group === selectedCat;
-            const matchesReg = selectedReg === 'all' || v.region === selectedReg;
-            const matchesMode = currentMode === 'all' || favorites.includes(v.id);
-            
-            let matchesSmart = true;
-            if(currentSmartFilter === 'excellent') {
-                matchesSmart = v.rating >= 4.5;
-            } else if(currentSmartFilter === 'no_feedback') {
-                matchesSmart = !v.reviews || v.reviews.length === 0;
-            }
+            let matchSmart = true;
+            if (currentSmartFilter === 'excellent') matchSmart = v.rating >= 4.5;
+            if (currentSmartFilter === 'no_feedback') matchSmart = (!v.reviews || v.reviews.length === 0);
 
-            return matchesSearch && matchesCat && matchesReg && matchesMode && matchesSmart;
+            return matchSearch && matchCat && matchRegion && matchSmart;
         });
 
-        const counter = document.getElementById('statsCounter');
-        if(counter) counter.innerText = `נמצאו ${filtered.length.toLocaleString()} ספקים`;
-        
-        const chunk = filtered.slice(append ? grid.children.length : 0, visibleCount);
+        document.getElementById('statsCounter').innerText = `מציג ${Math.min(visibleCount, list.length)} מתוך ${list.length} ספקים`;
 
-        chunk.forEach((vendor) => {
-            const actualIndex = vendors.indexOf(vendor);
+        const sliceList = list.slice(0, visibleCount);
+
+        sliceList.forEach((v, index) => {
+            const isFav = favorites.includes(v.id);
+            const isAdmin = currentUser["הרשאה"] === 'מנהל' || currentUser["הרשאה"] === 'מנהל על';
+
             const card = document.createElement('div');
-            const isFrozen = vendor.status === 'מוקפא';
-            card.className = `card ${isFrozen ? 'frozen' : ''}`;
-            card.setAttribute('onclick', `openProfileModal(${actualIndex}, event)`);
-
-            let starsHtml = '⭐'.repeat(Math.round(vendor.rating || 5));
-            const isFav = favorites.includes(vendor.id);
-            let whatsappUrl = `https://wa.me/${vendor.phone ? vendor.phone.replace(/[- ]/g, '') : ''}`;
-            const isGuest = currentUser && currentUser.role === 'אורח';
+            card.className = `card ${v.status === 'מוקפא' ? 'frozen' : ''}`;
+            card.onclick = (e) => {
+                if(!e.target.closest('button') && !e.target.closest('a')) openProfileModal(v);
+            };
 
             card.innerHTML = `
-                <div style="pointer-events:none;">
+                <div>
                     <div class="card-header">
-                        <div style="flex:1;">
-                            <div class="vendor-name" style="text-align: right; direction: rtl;">
-                                <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFavorite('${vendor.id}', event)" style="pointer-events:auto; display: ${isGuest ? 'none' : 'inline-block'}"><i class="fa-solid fa-star"></i></button>
-                                ${vendor.name}
-                            </div>
-                            <div class="vendor-id">מספר: #${vendor.id}</div>
-                            <div class="rating-stars">${starsHtml} <span style="font-size:11px; color:var(--text-muted)">(${vendor.reviews ? vendor.reviews.length : 0} חוות דעת)</span></div>
+                        <div>
+                            <div class="vendor-name">${v.name}</div>
+                            <div class="vendor-id">ח.פ / מזהה: ${v.id}</div>
                         </div>
-                        <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-end;">
-                            <span class="badge ${isFrozen ? 'badge-frozen' : 'badge-active'}">${vendor.status || 'פעיל'}</span>
-                            <span class="badge badge-deal">${vendor.dealType}</span>
-                        </div>
+                        <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFav('${v.id}', event)">★</button>
                     </div>
                     <div class="vendor-body">
-                        <div class="vendor-info"><i class="fa-solid fa-location-dot"></i> <strong>עיר:</strong> ${vendor.city}</div>
-                        <div class="vendor-info"><i class="fa-solid fa-user-tie"></i> <strong>איש קשר:</strong> ${vendor.approvedContact}</div>
+                        <div class="vendor-info"><i class="fa-solid fa-tag"></i> קטגוריה: ${v.category}</div>
+                        <div class="vendor-info"><i class="fa-solid fa-map-marker-alt"></i> אזור: ${v.region}</div>
+                        <div class="vendor-info"><i class="fa-solid fa-phone"></i> טלפון: ${v.phone}</div>
+                        <div class="vendor-info"><i class="fa-solid fa-user"></i> איש קשר: ${v.contact}</div>
+                        <div class="rating-stars">${'★'.repeat(Math.round(v.rating))}${'☆'.repeat(5 - Math.round(v.rating))} (${v.rating})</div>
                     </div>
                 </div>
-                <div class="action-buttons" onclick="event.stopPropagation();">
-                    <a href="tel:${vendor.phone}" class="action-btn ${(!vendor.phone || isFrozen || isGuest) ? 'disabled' : ''}" style="background:#dcfce7;"><i class="fa-solid fa-phone" style="color:var(--success)"></i> חיוג</a>
-                    <a href="${whatsappUrl}" target="_blank" class="action-btn ${(!vendor.phone || isFrozen || isGuest) ? 'disabled' : ''}" style="background:#e8f5e9;"><i class="fa-brands fa-whatsapp" style="color:#25d366"></i> הודעה</a>
-                    ${vendor.website ? `<a href="${vendor.website}" target="_blank" class="action-btn ${isFrozen ? 'disabled' : ''}"><i class="fa-solid fa-globe" style="color:var(--primary)"></i> אתר</a>` : ''}
-                    <button class="action-btn ${(isFrozen || isGuest) ? 'disabled' : ''}" onclick="openFeedbackModal(${actualIndex})"><i class="fa-solid fa-user-plus" style="color:var(--warning)"></i> עדכון</button>
-                </div>
-                <div class="admin-actions" style="display: ${currentUser && (currentUser.role === 'מנהל' || currentUser.role === 'מנהל על') ? 'flex' : 'none'}" onclick="event.stopPropagation();">
-                    <button class="action-btn" style="background:var(--primary); color:white; width:100%;" onclick="openAdminModal(${actualIndex})"><i class="fa-solid fa-user-gear"></i> הגדרות מנהל</button>
+                <div>
+                    <div class="action-buttons">
+                        <a href="tel:${v.phone}" class="action-btn" style="background:#dcfce7; color:#15803d;"><i class="fa-solid fa-phone"></i> חייג</a>
+                        <button class="action-btn" onclick="openFeedbackModal('${v.id}', event)"><i class="fa-solid fa-plus"></i> עדכן/דרג</button>
+                    </div>
+                    ${isAdmin ? `
+                        <div class="admin-actions" style="display:flex;">
+                            <button class="action-btn" style="background:#fef3c7; color:#92400e; flex:1;" onclick="openAdminModal('${v.id}', event)"><i class="fa-solid fa-gear"></i> ניהול ספק</button>
+                        </div>
+                    ` : ''}
                 </div>
             `;
             grid.appendChild(card);
         });
 
         const loadMoreBtn = document.getElementById('loadMoreBtn');
-        if(loadMoreBtn) loadMoreBtn.style.display = grid.children.length < filtered.length ? 'block' : 'none';
+        if (list.length > visibleCount) {
+            loadMoreBtn.style.display = 'block';
+        } else {
+            loadMoreBtn.style.display = 'none';
+        }
     }
 
-    function loadMore() { visibleCount += itemsToShow; renderVendors(true); }
-    function resetAndFilter() { renderVendors(false); }
+    function loadMore() {
+        visibleCount += itemsToShow;
+        renderVendors();
+    }
 
-    function changeLayout(type) {
-        currentLayout = type;
+    function toggleSmartFilter(type) {
+        if (currentSmartFilter === type) {
+            currentSmartFilter = 'all';
+            document.getElementById('smartFilterExcel').classList.remove('active');
+            document.getElementById('smartFilterNoFeedback').classList.remove('active');
+        } else {
+            currentSmartFilter = type;
+            document.getElementById('smartFilterExcel').classList.toggle('active', type === 'excellent');
+            document.getElementById('smartFilterNoFeedback').classList.toggle('active', type === 'no_feedback');
+        }
+        resetAndFilter();
+    }
+
+    function switchView(view) {
+        currentMode = view;
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+
+        if (view === 'vendors') {
+            document.getElementById('navVendors').classList.add('active');
+            document.getElementById('vendorsSection').classList.add('active');
+            resetAndFilter();
+        } else if (view === 'favorites') {
+            document.getElementById('navFavs').classList.add('active');
+            document.getElementById('vendorsSection').classList.add('active');
+            resetAndFilter();
+        } else if (view === 'requests') {
+            document.getElementById('navRequests').classList.add('active');
+            document.getElementById('requestsSection').classList.add('active');
+            renderRequests();
+        } else if (view === 'chat') {
+            document.getElementById('navChat').classList.add('active');
+            document.getElementById('chatSection').classList.add('active');
+        } else if (view === 'tasks') {
+            document.getElementById('navTasks').classList.add('active');
+            document.getElementById('tasksSection').classList.add('active');
+        } else if (view === 'users') {
+            document.getElementById('navUsers').classList.add('active');
+            document.getElementById('usersSection').classList.add('active');
+        }
+    }
+
+    function changeLayout(layout) {
+        currentLayout = layout;
         const grid = document.getElementById('vendorsGrid');
-        if(!grid) return;
-        document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
-        if(type === 'grid') { grid.className = 'grid-view'; document.getElementById('viewGridBtn').classList.add('active'); } 
-        else { grid.className = 'list-view'; document.getElementById('viewListBtn').classList.add('active'); }
-        renderVendors(false);
+        document.getElementById('viewGridBtn').classList.toggle('active', layout === 'grid');
+        document.getElementById('viewListBtn').classList.toggle('active', layout === 'list');
+
+        if (layout === 'list') {
+            grid.classList.remove('grid-view');
+            grid.classList.add('list-view');
+        } else {
+            grid.classList.remove('list-view');
+            grid.classList.add('grid-view');
+        }
     }
 
-    function openProfileModal(index, event) {
-        currentOpenVendorIndex = index;
-        const vendor = vendors[index];
-        document.getElementById('profTitle').innerText = vendor.name;
-        document.getElementById('profBadge').innerText = vendor.dealType;
-        let wazeUrl = `https://waze.com/ul?q=${encodeURIComponent(vendor.fullAddress || vendor.city)}`;
+    function toggleFav(id, e) {
+        if(e) e.stopPropagation();
+        const idx = favorites.indexOf(id);
+        if (idx > -1) favorites.splice(idx, 1);
+        else favorites.push(id);
+        renderVendors();
+    }
+
+    function renderDashboard() {
+        const visible = getVisibleVendors();
+        document.getElementById('statTotal').innerText = visible.filter(v => v.status === 'פעיל').length;
+        
+        const categories = new Set(visible.map(v => v.category));
+        document.getElementById('statCategories').innerText = categories.size;
+
+        document.getElementById('statTopRated').innerText = visible.filter(v => v.rating >= 4.5).length;
+        document.getElementById('statFrozen').innerText = vendors.filter(v => v.status === 'מוקפא').length;
+    }
+
+    /* פרופיל ספק */
+    function openProfileModal(v) {
+        currentModalVendorIndex = vendors.findIndex(item => item.id === v.id);
+        document.getElementById('profTitle').innerText = v.name;
+        document.getElementById('profBadge').innerText = v.dealType;
 
         document.getElementById('profileDetails').innerHTML = `
-            <div class="profile-row"><strong>סטטוס במערכת:</strong> <span style="font-weight:bold; color:${vendor.status === 'מוקפא' ? 'var(--danger)' : 'var(--success)'}">${vendor.status || 'פעיל'}</span></div>
-            <div class="profile-row"><strong>מספר ספק / ח.פ:</strong> <span>${vendor.id}</span></div>
-            <div class="profile-row"><strong>תחום עיסוק קבוע:</strong> <span>${vendor.group}</span></div>
-            <div class="profile-row"><strong>עיר:</strong> <span>${vendor.city}</span></div>
-            <div class="profile-row"><strong>כתובת מלאה:</strong> <span>${vendor.fullAddress || 'לא הוגדרה'}</span></div>
-            <div class="profile-row"><strong>איש קשר מאושר:</strong> <span>${vendor.approvedContact}</span></div>
-            <div class="profile-row"><strong>טלפון:</strong> <span>${vendor.phone || 'אין'}</span></div>
-            <div class="profile-row"><strong>אימייל:</strong> <span>${vendor.email || 'אין'}</span></div>
-            <div class="profile-row"><strong>תאריך פתיחה במערכת:</strong> <span>${vendor.openDate}</span></div>
-            <div style="margin-top:15px; display:flex; gap:10px;">
-                <a href="${wazeUrl}" target="_blank" class="action-btn" style="background:#33ccff; color:white; flex:1; text-align:center;"><i class="fa-brands fa-waze"></i> ניווט ב-Waze</a>
-            </div>
+            <div class="profile-row"><strong>ח.פ / מזהה:</strong> <span>${v.id}</span></div>
+            <div class="profile-row"><strong>קטגוריה:</strong> <span>${v.category}</span></div>
+            <div class="profile-row"><strong>אזור:</strong> <span>${v.region}</span></div>
+            <div class="profile-row"><strong>טלפון ראשי:</strong> <span>${v.phone}</span></div>
+            <div class="profile-row"><strong>איש קשר ראשי:</strong> <span>${v.contact}</span></div>
+            <div class="profile-row"><strong>אתר:</strong> <span>${v.website ? `<a href="${v.website}" target="_blank">קישור לאתר</a>` : 'אין'}</span></div>
         `;
 
-        const canWrite = currentUser.role !== 'אורח';
-        document.getElementById('addSecondaryContactArea').style.display = canWrite ? 'flex' : 'none';
-        document.getElementById('addNoteArea').style.display = canWrite ? 'flex' : 'none';
-        document.getElementById('addDocArea').style.display = (currentUser.role === 'מנהל' || currentUser.role === 'מנהל על') ? 'flex' : 'none';
+        const canEdit = currentUser["הרשאה"] !== 'אורח';
+        document.getElementById('addSecondaryContactArea').style.display = canEdit ? 'flex' : 'none';
+        document.getElementById('addDocArea').style.display = canEdit ? 'flex' : 'none';
+        document.getElementById('addNoteArea').style.display = canEdit ? 'flex' : 'none';
 
-        renderSecondaryContacts();
-        renderDocLinks();
-        renderVendorNotes();
-        renderVendorReviews();
-
+        renderModalSubLists(v);
         document.getElementById('vendorProfileModal').style.display = 'flex';
     }
-    
-    function closeProfileModal() { document.getElementById('vendorProfileModal').style.display = 'none'; currentOpenVendorIndex = null; }
-    function closeProfileModalOnOutsideClick(e) { if(e.target.id === 'vendorProfileModal') closeProfileModal(); }
-    
-    function openFeedbackModal(index) { document.getElementById('feedbackVendorIndex').value = index; document.getElementById('userFeedbackModal').style.display = 'flex'; }
-    function closeFeedbackModal() { document.getElementById('userFeedbackModal').style.display = 'none'; }
 
-    function submitFeedback() {
-        const idx = document.getElementById('feedbackVendorIndex').value;
-        const contactName = document.getElementById('newUserContact').value.trim();
-        const contactPhone = document.getElementById('newUserPhone').value.trim();
-        const score = parseInt(document.getElementById('userRating').value);
-        const reviewText = document.getElementById('userReviewText').value.trim();
+    function renderModalSubLists(v) {
+        // אנשי קשר
+        const contactsList = document.getElementById('profContactsList');
+        contactsList.innerHTML = (v.secondaryContacts && v.secondaryContacts.length) ? 
+            v.secondaryContacts.map(c => `<div>👤 <b>${c.name}</b> (${c.role}): ${c.phone}</div>`).join('') : 'אין אנשי קשר נוספים';
 
-        if(!vendors[idx].reviews) vendors[idx].reviews = [];
-        
-        vendors[idx].reviews.push({
-            user: currentUser.name,
-            rating: score,
-            comment: reviewText || "ללא פירוט",
-            date: new Date().toLocaleDateString('he-IL')
-        });
+        // מסמכים
+        const docsList = document.getElementById('profDocsList');
+        docsList.innerHTML = (v.docs && v.docs.length) ? 
+            v.docs.map(d => `<div>📄 <a href="${d.url}" target="_blank">${d.title}</a></div>`).join('') : 'אין מסמכים מצורפים';
 
-        const sum = vendors[idx].reviews.reduce((acc, r) => acc + r.rating, 0);
-        vendors[idx].rating = sum / vendors[idx].reviews.length;
+        // הערות
+        const notesList = document.getElementById('profNotesList');
+        notesList.innerHTML = (v.notes && v.notes.length) ? 
+            v.notes.map(n => `<div>📌 ${n}</div>`).join('') : 'אין פתקים';
 
-        if(contactName) {
-            requests.push({ id: Date.now(), vendorIndex: idx, vendorName: vendors[idx].name, proposedContact: contactName + (contactPhone ? ` (${contactPhone})` : '') });
-            localStorage.setItem('dror_contact_reqs', JSON.stringify(requests));
-            updateRequestBadge();
-            logAction(`הציע עדכון איש קשר עבור ${vendors[idx].name}`);
-            alert("הבקשה לאיש קשר נשלחה לאישור מנהל!");
-        } else { 
-            logAction(`הוסיף חוות דעת ודירוג ${score} לספק ${vendors[idx].name}`);
-            alert("הדירוג והתגובה עודכנו בהצלחה!"); 
-        }
-
-        localStorage.setItem('cached_vendors_v6', JSON.stringify(vendors));
-        closeFeedbackModal(); 
-        renderVendors(false);
-        renderDashboard();
+        // ביקורות
+        const revList = document.getElementById('profReviewsList');
+        revList.innerHTML = (v.reviews && v.reviews.length) ? 
+            v.reviews.map(r => `<div style="margin-bottom:6px;"><b>${r.author}:</b> ${r.text} (${'★'.repeat(r.rating)})</div>`).join('') : 'אין חוות דעת';
     }
 
-    /* אנשי קשר מרובים */
-    function renderSecondaryContacts() {
-        const container = document.getElementById('profContactsList');
-        const vendor = vendors[currentOpenVendorIndex];
-        if(!vendor.secondaryContacts) vendor.secondaryContacts = [];
+    function closeProfileModal() {
+        document.getElementById('vendorProfileModal').style.display = 'none';
+    }
 
-        if(vendor.secondaryContacts.length === 0) {
-            container.innerHTML = "<span style='color:var(--text-muted)'>אין אנשי קשר נוספים רשומים.</span>";
-            return;
-        }
-
-        let html = '<ul style="list-style:none; padding-right:0;">';
-        vendor.secondaryContacts.forEach((c, i) => {
-            html += `<li style="margin-bottom:6px; display:flex; justify-content:space-between;">
-                        <span>📞 <strong>${c.name}</strong> (${c.role}) - ${c.phone}</span>
-                        ${currentUser.role !== 'אורח' ? `<button onclick="deleteSecondaryContact(${i})" style="border:none; background:none; color:var(--danger); cursor:pointer;"><i class="fa-solid fa-trash"></i></button>` : ''}
-                     </li>`;
-        });
-        html += '</ul>';
-        container.innerHTML = html;
+    function closeProfileModalOnOutsideClick(e) {
+        if (e.target.id === 'vendorProfileModal') closeProfileModal();
     }
 
     function saveSecondaryContact() {
-        const name = document.getElementById('secContactName').value.trim();
-        const role = document.getElementById('secContactRole').value.trim();
-        const phone = document.getElementById('secContactPhone').value.trim();
+        if (currentModalVendorIndex === null) return;
+        const name = document.getElementById('secContactName').value;
+        const role = document.getElementById('secContactRole').value;
+        const phone = document.getElementById('secContactPhone').value;
+        if (!name || !phone) return;
 
-        if(!name || !phone) { alert("יש למלא שם וטלפון לפחות!"); return; }
+        if (!vendors[currentModalVendorIndex].secondaryContacts) vendors[currentModalVendorIndex].secondaryContacts = [];
+        vendors[currentModalVendorIndex].secondaryContacts.push({ name, role, phone });
 
-        if(!vendors[currentOpenVendorIndex].secondaryContacts) vendors[currentOpenVendorIndex].secondaryContacts = [];
-        vendors[currentOpenVendorIndex].secondaryContacts.push({ name, role: role || 'כללי', phone });
-        localStorage.setItem('cached_vendors_v6', JSON.stringify(vendors));
-        
         document.getElementById('secContactName').value = '';
         document.getElementById('secContactRole').value = '';
         document.getElementById('secContactPhone').value = '';
-
-        renderSecondaryContacts();
-        logAction(`הוסיף איש קשר משני ל-${vendors[currentOpenVendorIndex].name}`);
-    }
-
-    function deleteSecondaryContact(i) {
-        vendors[currentOpenVendorIndex].secondaryContacts.splice(i, 1);
-        localStorage.setItem('cached_vendors_v6', JSON.stringify(vendors));
-        renderSecondaryContacts();
-    }
-
-    /* קישורים למסמכים */
-    function renderDocLinks() {
-        const container = document.getElementById('profDocsList');
-        const vendor = vendors[currentOpenVendorIndex];
-        if(!vendor.docs) vendor.docs = [];
-
-        if(vendor.docs.length === 0) {
-            container.innerHTML = "<span style='color:var(--text-muted)'>אין מסמכים מצורפים.</span>";
-            return;
-        }
-
-        let html = '<ul style="list-style:none; padding-right:0;">';
-        vendor.docs.forEach((d, i) => {
-            html += `<li style="margin-bottom:6px; display:flex; justify-content:space-between;">
-                        <a href="${d.url}" target="_blank" style="color:var(--primary); text-decoration:underline;">📂 ${d.title}</a>
-                        ${(currentUser.role === 'מנהל' || currentUser.role === 'מנהל על') ? `<button onclick="deleteDocLink(${i})" style="border:none; background:none; color:var(--danger); cursor:pointer;"><i class="fa-solid fa-trash"></i></button>` : ''}
-                     </li>`;
-        });
-        html += '</ul>';
-        container.innerHTML = html;
+        renderModalSubLists(vendors[currentModalVendorIndex]);
     }
 
     function saveDocLink() {
-        const title = document.getElementById('docTitle').value.trim();
-        let url = document.getElementById('docUrl').value.trim();
+        if (currentModalVendorIndex === null) return;
+        const title = document.getElementById('docTitle').value;
+        const url = document.getElementById('docUrl').value;
+        if (!title || !url) return;
 
-        if(!title || !url) { alert("יש למלא שם מסמך וקישור!"); return; }
-        if(!url.startsWith('http')) url = 'https://' + url;
-
-        if(!vendors[currentOpenVendorIndex].docs) vendors[currentOpenVendorIndex].docs = [];
-        vendors[currentOpenVendorIndex].docs.push({ title, url });
-        localStorage.setItem('cached_vendors_v6', JSON.stringify(vendors));
+        if (!vendors[currentModalVendorIndex].docs) vendors[currentModalVendorIndex].docs = [];
+        vendors[currentModalVendorIndex].docs.push({ title, url });
 
         document.getElementById('docTitle').value = '';
         document.getElementById('docUrl').value = '';
-
-        renderDocLinks();
-        logAction(`הוסיף מסמך ל-${vendors[currentOpenVendorIndex].name}`);
-    }
-
-    function deleteDocLink(i) {
-        vendors[currentOpenVendorIndex].docs.splice(i, 1);
-        localStorage.setItem('cached_vendors_v6', JSON.stringify(vendors));
-        renderDocLinks();
-    }
-
-    /* פתקים והערות (Notes) */
-    function renderVendorNotes() {
-        const container = document.getElementById('profNotesList');
-        const vendor = vendors[currentOpenVendorIndex];
-        if(!vendor.notes) vendor.notes = [];
-
-        if(vendor.notes.length === 0) {
-            container.innerHTML = "<span style='color:var(--text-muted)'>אין פתקים.</span>";
-            return;
-        }
-
-        let html = '';
-        vendor.notes.forEach((n, i) => {
-            const isOwner = n.author === currentUser.name;
-            const canDelete = isOwner || currentUser.role === 'מנהל' || currentUser.role === 'מנהל על';
-
-            html += `<div style="background:var(--card-bg); padding:8px; border-radius:6px; margin-bottom:5px; display:flex; justify-content:space-between;">
-                        <div>
-                            <strong>${n.author}:</strong> ${n.text}
-                            <span style="font-size:10px; color:var(--text-muted); display:block;">${n.date}</span>
-                        </div>
-                        ${canDelete ? `<button onclick="deleteVendorNote(${i})" style="border:none; background:none; color:var(--danger); cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>` : ''}
-                     </div>`;
-        });
-        container.innerHTML = html;
+        renderModalSubLists(vendors[currentModalVendorIndex]);
     }
 
     function saveVendorNote() {
-        const text = document.getElementById('noteTextInput').value.trim();
-        if(!text) return;
+        if (currentModalVendorIndex === null) return;
+        const text = document.getElementById('noteTextInput').value;
+        if (!text) return;
 
-        if(!vendors[currentOpenVendorIndex].notes) vendors[currentOpenVendorIndex].notes = [];
-        vendors[currentOpenVendorIndex].notes.push({
-            author: currentUser.name,
-            text: text,
-            date: new Date().toLocaleDateString('he-IL')
-        });
+        if (!vendors[currentModalVendorIndex].notes) vendors[currentModalVendorIndex].notes = [];
+        vendors[currentModalVendorIndex].notes.push(text);
 
-        localStorage.setItem('cached_vendors_v6', JSON.stringify(vendors));
         document.getElementById('noteTextInput').value = '';
-        renderVendorNotes();
+        renderModalSubLists(vendors[currentModalVendorIndex]);
     }
 
-    function deleteVendorNote(i) {
-        vendors[currentOpenVendorIndex].notes.splice(i, 1);
-        localStorage.setItem('cached_vendors_v6', JSON.stringify(vendors));
-        renderVendorNotes();
+    /* מודאל פידבק */
+    function openFeedbackModal(id, e) {
+        if (e) e.stopPropagation();
+        document.getElementById('feedbackVendorIndex').value = id;
+        document.getElementById('userFeedbackModal').style.display = 'flex';
     }
 
-    /* הצגת חוות דעת */
-    function renderVendorReviews() {
-        const container = document.getElementById('profReviewsList');
-        const vendor = vendors[currentOpenVendorIndex];
+    function closeFeedbackModal() {
+        document.getElementById('userFeedbackModal').style.display = 'none';
+    }
 
-        if(!vendor.reviews || vendor.reviews.length === 0) {
-            container.innerHTML = "<span style='color:var(--text-muted)'>עדיין לא נכתבו ביקורות לספק זה.</span>";
-            return;
+    function submitFeedback() {
+        const id = document.getElementById('feedbackVendorIndex').value;
+        const v = vendors.find(item => item.id === id);
+        const text = document.getElementById('userReviewText').value;
+        const rating = parseInt(document.getElementById('userRating').value);
+
+        if (v && text) {
+            if (!v.reviews) v.reviews = [];
+            v.reviews.push({ author: currentUser["שם מלא"], text, rating });
+            
+            // עדכון ממוצע דירוג
+            const totalRating = v.reviews.reduce((acc, r) => acc + r.rating, 0);
+            v.rating = parseFloat((totalRating / v.reviews.length).toFixed(1));
+
+            renderVendors();
+            closeFeedbackModal();
         }
-
-        let html = '';
-        vendor.reviews.forEach(r => {
-            html += `<div style="border-bottom:1px solid var(--border); padding-bottom:6px; margin-bottom:6px;">
-                        <div style="display:flex; justify-content:space-between;">
-                            <strong>${r.user}</strong>
-                            <span>${'⭐'.repeat(r.rating)}</span>
-                        </div>
-                        <p style="margin-top:4px;">${r.comment}</p>
-                        <span style="font-size:10px; color:var(--text-muted);">${r.date}</span>
-                     </div>`;
-        });
-        container.innerHTML = html;
     }
 
+    /* מודאל ניהול מנהל */
+    function openAdminModal(id, e) {
+        if (e) e.stopPropagation();
+        const v = vendors.find(item => item.id === id);
+        if (!v) return;
 
-    /* ניהול בקשות (למנהלים בלבד) */
-    function renderRequests() {
-        const container = document.getElementById('requestsGrid'); if(!container) return;
-        container.innerHTML = '';
-        document.getElementById('requestsStats').innerText = `ממתינות לאישור: ${requests.length} בקשות`;
-        requests.forEach((req, index) => {
-            const card = document.createElement('div'); card.className = 'card';
-            card.innerHTML = `
-                <div class="card-header"><div><div class="vendor-name">${req.vendorName}</div></div><span class="badge badge-pending">ממתין</span></div>
-                <div class="vendor-body"><p style="padding:8px; background:var(--bg); border-radius:6px; text-align: right;">${req.proposedContact}</p></div>
-                <div style="display:flex; gap:8px; margin-top:10px;">
-                    <button class="action-btn" style="background:var(--success); color:white; flex:1;" onclick="approveContact(${index})">אשר והוסף</button>
-                    <button class="action-btn" style="background:var(--danger); color:white; flex:1;" onclick="rejectContact(${index})">דחה</button>
-                </div>
-            `;
-            container.appendChild(card);
-        });
-    }
+        document.getElementById('adminEditIndex').value = id;
+        document.getElementById('admStatus').value = v.status;
+        document.getElementById('admName').value = v.name;
+        document.getElementById('admDealType').value = v.dealType;
+        document.getElementById('admWebsite').value = v.website || '';
 
-    function approveContact(index) {
-        const req = requests[index];
-        if(vendors[req.vendorIndex]) {
-            vendors[req.vendorIndex].approvedContact = req.proposedContact;
-            logAction(`אישר איש קשר חדש ל-${vendors[req.vendorIndex].name}: ${req.proposedContact}`);
-        }
-        requests.splice(index, 1);
-        localStorage.setItem('dror_contact_reqs', JSON.stringify(requests));
-        localStorage.setItem('cached_vendors_v6', JSON.stringify(vendors));
-        updateRequestBadge(); renderRequests(); renderVendors(false);
-    }
-    
-    function rejectContact(index) { 
-        requests.splice(index, 1); 
-        localStorage.setItem('dror_contact_reqs', JSON.stringify(requests)); 
-        updateRequestBadge(); 
-        renderRequests(); 
-    }
-    
-    function updateRequestBadge() { const badge = document.getElementById('reqCountBadge'); if(!badge) return; if(requests.length > 0 && (currentUser.role === 'מנהל' || currentUser.role === 'מנהל על')) { badge.innerText = requests.length; badge.style.display = 'inline-block'; } else { badge.style.display = 'none'; } }
-
-    /* הגדרות מנהל */
-    function openAdminModal(index) {
-        document.getElementById('adminEditIndex').value = index;
-        document.getElementById('admStatus').value = vendors[index].status || 'פעיל';
-        document.getElementById('admName').value = vendors[index].name;
-        document.getElementById('admDealType').value = vendors[index].dealType;
-        document.getElementById('admWebsite').value = vendors[index].website || '';
         document.getElementById('adminVendorModal').style.display = 'flex';
     }
-    
-    function closeAdminModal() { document.getElementById('adminVendorModal').style.display = 'none'; }
-    
+
+    function closeAdminModal() {
+        document.getElementById('adminVendorModal').style.display = 'none';
+    }
+
     function saveAdminVendor() {
-        const idx = document.getElementById('adminEditIndex').value;
-        const oldStatus = vendors[idx].status;
-        const newStatus = document.getElementById('admStatus').value;
+        const id = document.getElementById('adminEditIndex').value;
+        const v = vendors.find(item => item.id === id);
+        if (v) {
+            v.status = document.getElementById('admStatus').value;
+            v.name = document.getElementById('admName').value;
+            v.dealType = document.getElementById('admDealType').value;
+            v.website = document.getElementById('admWebsite').value;
 
-        vendors[idx].status = newStatus;
-        vendors[idx].name = document.getElementById('admName').value;
-        vendors[idx].dealType = document.getElementById('admDealType').value;
-        vendors[idx].website = document.getElementById('admWebsite').value;
-        localStorage.setItem('cached_vendors_v6', JSON.stringify(vendors));
-        
-        logAction(`עדכן את פרטי המנהל של ${vendors[idx].name} (סטטוס שונה מ-${oldStatus} ל-${newStatus})`);
-        closeAdminModal(); 
-        renderVendors(false);
-        renderDashboard();
-    }
-
-    /* מערכת משימות ותזכורות */
-    function populateTaskVendorSelect() {
-        const select = document.getElementById('taskVendorSelect');
-        if(!select) return;
-        select.innerHTML = '';
-        vendors.forEach((v, index) => {
-            const opt = document.createElement('option');
-            opt.value = index;
-            opt.innerText = v.name;
-            select.appendChild(opt);
-        });
-    }
-
-    function addTask() {
-        const vIndex = document.getElementById('taskVendorSelect').value;
-        const text = document.getElementById('taskText').value.trim();
-        const date = document.getElementById('taskDate').value;
-
-        if(!text || !date) { alert("יש למלא תיאור משימה ותאריך יעד!"); return; }
-
-        tasks.push({
-            id: Date.now(),
-            vendorIndex: vIndex,
-            vendorName: vendors[vIndex].name,
-            text,
-            date,
-            user: currentUser.name,
-            completed: false
-        });
-
-        localStorage.setItem('dror_tasks', JSON.stringify(tasks));
-        document.getElementById('taskText').value = '';
-        document.getElementById('taskDate').value = '';
-
-        renderTasks();
-        updateTaskBadge();
-        logAction(`הוסיף משימה עבור ${vendors[vIndex].name}`);
-    }
-
-    function renderTasks() {
-        const container = document.getElementById('tasksListContainer');
-        if(!container) return;
-        
-        const myTasks = tasks.filter(t => t.user === currentUser.name);
-
-        if(myTasks.length === 0) {
-            container.innerHTML = "<p style='color:var(--text-muted)'>אין לך משימות פתוחות.</p>";
-            return;
-        }
-
-        let html = '<div style="display:flex; flex-direction:column; gap:10px;">';
-        myTasks.forEach(t => {
-            const isOverdue = new Date(t.date) < new Date() && !t.completed;
-            html += `<div style="background:var(--bg); padding:12px; border-radius:10px; border-right:4px solid ${t.completed ? 'var(--success)' : (isOverdue ? 'var(--danger)' : 'var(--warning)')}; display:flex; justify-content:space-between; align-items:center;">
-                        <div>
-                            <strong style="${t.completed ? 'text-decoration: line-through; opacity:0.6;' : ''}">${t.text}</strong>
-                            <div style="font-size:12px; color:var(--text-muted);">ספק: ${t.vendorName} | יעד: ${t.date} ${isOverdue ? '<b style="color:var(--danger)">(עבר הזמן!)</b>' : ''}</div>
-                        </div>
-                        <div style="display:flex; gap:8px;">
-                            <button class="action-btn" style="background:var(--success); color:white;" onclick="toggleTaskComplete(${t.id})"><i class="fa-solid fa-check"></i></button>
-                            <button class="action-btn" style="background:var(--danger); color:white;" onclick="deleteTask(${t.id})"><i class="fa-solid fa-trash"></i></button>
-                        </div>
-                     </div>`;
-        });
-        html += '</div>';
-        container.innerHTML = html;
-    }
-
-    function toggleTaskComplete(id) {
-        tasks = tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t);
-        localStorage.setItem('dror_tasks', JSON.stringify(tasks));
-        renderTasks();
-        updateTaskBadge();
-    }
-
-    function deleteTask(id) {
-        tasks = tasks.filter(t => t.id !== id);
-        localStorage.setItem('dror_tasks', JSON.stringify(tasks));
-        renderTasks();
-        updateTaskBadge();
-    }
-
-    function updateTaskBadge() {
-        const badge = document.getElementById('taskCountBadge');
-        if(!badge) return;
-        const activeAlerts = tasks.filter(t => t.user === currentUser.name && !t.completed && new Date(t.date) <= new Date());
-        if(activeAlerts.length > 0) {
-            badge.style.display = 'block';
-        } else {
-            badge.style.display = 'none';
+            renderDashboard();
+            renderVendors();
+            closeAdminModal();
         }
     }
 
-    function checkTaskReminders() {
-        if(!currentUser || currentUser.role === 'אורח') return;
-        const activeAlerts = tasks.filter(t => t.user === currentUser.name && !t.completed && new Date(t.date) <= new Date());
-        if(activeAlerts.length > 0) {
-            setTimeout(() => {
-                alert(`יש לך ${activeAlerts.length} משימות דחופות להיום שממתינות לטיפול!`);
-            }, 1500);
+    /* ניהול קטגוריות ומשתמשים */
+    function addDynamicCategory() {
+        const input = document.getElementById('newCategoryInput');
+        const val = input.value.trim();
+        if (val && !dynamicCategories.includes(val)) {
+            dynamicCategories.push(val);
+            localStorage.setItem('dror_categories', JSON.stringify(dynamicCategories));
+            input.value = '';
+            populateCategorySelects();
+            alert('קטגוריה נוספה בהצלחה!');
         }
     }
 
-
-    /* צ'אט פנימי קבוצתי */
-    function renderChat() {
-        const container = document.getElementById('chatMessages');
-        if(!container) return;
-        container.innerHTML = '';
-
-        chatMessages.forEach(m => {
-            const isSelf = m.user === currentUser.name;
-            const b = document.createElement('div');
-            b.className = `chat-bubble ${isSelf ? 'self' : 'other'}`;
-            b.innerHTML = `
-                <strong>${m.user}:</strong> ${m.text}
-                <span class="chat-meta">${m.time}</span>
-            `;
-            container.appendChild(b);
-        });
-
-        container.scrollTop = container.scrollHeight;
-    }
-
-    function sendChatMessage() {
-        const input = document.getElementById('chatInput');
-        const text = input.value.trim();
-        if(!text) return;
-
-        chatMessages.push({
-            user: currentUser.name,
-            text: text,
-            time: new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })
-        });
-
-        localStorage.setItem('dror_chat_msg', JSON.stringify(chatMessages));
-        input.value = '';
-        renderChat();
-    }
-
-
-    /* ניהול משתמשים וקטגוריות */
     function createNewUser() {
         const fullName = document.getElementById('addFullName').value.trim();
         const username = document.getElementById('addUsername').value.trim();
@@ -1385,137 +998,176 @@
         const password = document.getElementById('addPassword').value.trim();
         const permission = document.getElementById('addPermission').value;
 
-        const checkedCats = Array.from(document.querySelectorAll('input[name="user_cat_access"]:checked')).map(el => el.value);
+        const selectedCategories = [];
+        document.querySelectorAll('.user-cat-cb:checked').forEach(cb => {
+            selectedCategories.push(cb.value);
+        });
 
-        if(!fullName || !username || !password) {
-            alert("חובה למלא שם מלא, שם משתמש וסיסמה!");
+        if (!fullName || !username || !password) {
+            alert('נא למלא את כל שדות החובה!');
             return;
         }
 
-        if(systemUsers.some(u => u['שם משתמש'].toLowerCase() === username.toLowerCase())) {
-            alert("שם המשתמש הזה כבר תפוס!");
-            return;
-        }
-
-        const newUser = {
+        systemUsers.push({
             "שם מלא": fullName,
             "שם משתמש": username,
             "טלפון": phone || "—",
-            "תפקיד": title || "מנהל",
             "סיסמה": password,
             "הרשאה": permission,
-            "קטגוריות": checkedCats
-        };
+            "תפקיד": title || "משתמש",
+            "קטגוריות": selectedCategories
+        });
 
-        systemUsers.push(newUser);
-        localStorage.setItem('dror_system_users', JSON.stringify(systemUsers));
-        
+        localStorage.setItem('dror_users', JSON.stringify(systemUsers));
+        renderUsersTable();
+        alert('משתמש חדש נוצר בהצלחה!');
+
         document.getElementById('addFullName').value = '';
         document.getElementById('addUsername').value = '';
         document.getElementById('addPhone').value = '';
         document.getElementById('addTitle').value = '';
         document.getElementById('addPassword').value = '';
-        document.querySelectorAll('input[name="user_cat_access"]').forEach(el => el.checked = false);
-
-        alert("המשתמש החדש נוסף בהצלחה!");
-        renderUsersTable();
-        logAction(`הוסיף משתמש חדש: ${fullName} ברמת הרשאה ${permission}`);
-    }
-
-    function removeUser(index) {
-        if(systemUsers[index]['הרשאה'] === 'מנהל על') {
-            alert("לא ניתן למחוק את מנהל העל הראשי!");
-            return;
-        }
-        if(confirm(`האם אתה בטוח שברצונך למחוק את ${systemUsers[index]['שם מלא']}?`)) {
-            const removed = systemUsers[index]['שם מלא'];
-            systemUsers.splice(index, 1);
-            localStorage.setItem('dror_system_users', JSON.stringify(systemUsers));
-            renderUsersTable();
-            logAction(`מחק את המשתמש ${removed}`);
-        }
     }
 
     function renderUsersTable() {
         const tbody = document.getElementById('usersTableBody');
-        if(!tbody) return;
         tbody.innerHTML = '';
 
-        systemUsers.forEach((user, index) => {
-            const allowed = user['קטגוריות'] && user['קטגוריות'].length > 0 ? user['קטגוריות'].join(', ') : 'גישה מלאה';
+        systemUsers.forEach((usr, idx) => {
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td>${user['שם מלא']}</td>
-                <td>${user['שם משתמש']}</td>
-                <td>${user['תפקיד']}</td>
-                <td><span class="badge" style="background:${user['הרשאה'] === 'מנהל על' ? '#db2777' : 'var(--primary)'}; color:white;">${user['הרשאה']}</span></td>
-                <td><span style="font-size:12px; max-width:200px; display:block; overflow:hidden; text-overflow:ellipsis;">${allowed}</span></td>
+                <td>${usr["שם מלא"]}</td>
+                <td>${usr["שם משתמש"]}</td>
+                <td>${usr["תפקיד"]}</td>
+                <td><b>${usr["הרשאה"]}</b></td>
+                <td>${(usr["קטגוריות"] && usr["קטגוריות"].length) ? usr["קטגוריות"].join(', ') : 'גישה מלאה'}</td>
                 <td>
-                    ${user['הרשאה'] !== 'מנהל על' ? `<button class="action-btn" style="background:var(--danger); color:white; padding:4px 8px;" onclick="removeUser(${index})"><i class="fa-solid fa-trash"></i> מחק</button>` : '—'}
+                    <button class="action-btn" style="background:var(--danger); color:white;" onclick="deleteUser(${idx})"><i class="fa-solid fa-trash"></i></button>
                 </td>
             `;
             tbody.appendChild(tr);
         });
     }
 
-    function addDynamicCategory() {
-        const input = document.getElementById('newCategoryInput');
-        const cat = input.value.trim();
-        if(!cat) return;
-
-        if(!dynamicCategories.includes(cat)) {
-            dynamicCategories.push(cat);
-            localStorage.setItem('dror_categories', JSON.stringify(dynamicCategories));
-            input.value = '';
-            buildCategoryFilter();
-            buildCategoryCheckboxes();
-            alert(`הקטגוריה "${cat}" נוספה בהצלחה!`);
-            logAction(`הוסיף קטגוריה חדשה למערכת: ${cat}`);
-        } else {
-            alert("קטגוריה זו כבר קיימת.");
-        }
-    }
-
-
-    /* ניווט בין מסכים */
-    function switchView(view) {
-        document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
-        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-        
-        if(view === 'vendors') {
-            currentMode = 'all';
-            document.getElementById('vendorsSection').classList.add('active');
-            document.getElementById('navVendors').classList.add('active');
-            renderVendors(false);
-        } else if(view === 'favorites') {
-            currentMode = 'favorites';
-            document.getElementById('vendorsSection').classList.add('active');
-            document.getElementById('navFavs').classList.add('active');
-            renderVendors(false);
-        } else if(view === 'requests') {
-            document.getElementById('requestsSection').classList.add('active');
-            document.getElementById('navRequests').classList.add('active');
-            renderRequests();
-        } else if(view === 'chat') {
-            document.getElementById('chatSection').classList.add('active');
-            document.getElementById('navChat').classList.add('active');
-            renderChat();
-        } else if(view === 'tasks') {
-            document.getElementById('tasksSection').classList.add('active');
-            document.getElementById('navTasks').classList.add('active');
-            renderTasks();
-        } else if(view === 'users') {
-            document.getElementById('usersSection').classList.add('active');
-            document.getElementById('navUsers').classList.add('active');
+    function deleteUser(idx) {
+        if (confirm('האם אתה בטוח שברצונך למחוק משתמש זה?')) {
+            systemUsers.splice(idx, 1);
+            localStorage.setItem('dror_users', JSON.stringify(systemUsers));
             renderUsersTable();
         }
     }
 
+    /* צ'אט */
+    function renderChat() {
+        const container = document.getElementById('chatMessages');
+        container.innerHTML = '';
+
+        chatMessages.forEach(msg => {
+            const isSelf = currentUser && msg.sender === currentUser["שם מלא"];
+            const div = document.createElement('div');
+            div.className = `chat-bubble ${isSelf ? 'self' : 'other'}`;
+            div.innerHTML = `
+                <div><b>${msg.sender}:</b> ${msg.text}</div>
+                <span class="chat-meta">${msg.time}</span>
+            `;
+            container.appendChild(div);
+        });
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function sendChatMessage() {
+        const input = document.getElementById('chatInput');
+        const text = input.value.trim();
+        if (!text) return;
+
+        const now = new Date();
+        const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+
+        chatMessages.push({
+            sender: currentUser["שם מלא"],
+            text,
+            time: timeStr
+        });
+
+        localStorage.setItem('dror_chat', JSON.stringify(chatMessages));
+        input.value = '';
+        renderChat();
+    }
+
+    /* משימות */
+    function populateTaskVendorSelect() {
+        const select = document.getElementById('taskVendorSelect');
+        select.innerHTML = '<option value="">כללי (ללא שיוך ספק)</option>';
+        vendors.forEach(v => {
+            const opt = document.createElement('option');
+            opt.value = v.name;
+            opt.innerText = v.name;
+            select.appendChild(opt);
+        });
+    }
+
+    function renderTasks() {
+        const container = document.getElementById('tasksListContainer');
+        container.innerHTML = '';
+
+        if (tasks.length === 0) {
+            container.innerHTML = '<p style="color:var(--text-muted);">אין משימות קיימות.</p>';
+            return;
+        }
+
+        tasks.forEach((t, idx) => {
+            const div = document.createElement('div');
+            div.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:10px; border-bottom:1px solid var(--border);';
+            div.innerHTML = `
+                <div>
+                    <b>${t.text}</b> ${t.vendor ? `(ספק: ${t.vendor})` : ''}
+                    <div style="font-size:12px; color:var(--text-muted);">תאריך יעד: ${t.date || 'ללא'}</div>
+                </div>
+                <button class="action-btn" style="background:var(--success); color:white;" onclick="completeTask(${idx})"><i class="fa-solid fa-check"></i> הושלם</button>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    function addTask() {
+        const vendor = document.getElementById('taskVendorSelect').value;
+        const text = document.getElementById('taskText').value.trim();
+        const date = document.getElementById('taskDate').value;
+
+        if (!text) return;
+
+        tasks.push({ vendor, text, date });
+        localStorage.setItem('dror_tasks', JSON.stringify(tasks));
+
+        document.getElementById('taskText').value = '';
+        document.getElementById('taskDate').value = '';
+        renderTasks();
+    }
+
+    function completeTask(idx) {
+        tasks.splice(idx, 1);
+        localStorage.setItem('dror_tasks', JSON.stringify(tasks));
+        renderTasks();
+    }
+
     function exportToExcel() {
-        const ws = XLSX.utils.json_to_sheet(vendors);
+        const visible = getVisibleVendors();
+        const data = visible.map(v => ({
+            "מזהה ספק": v.id,
+            "שם ספק": v.name,
+            "קטגוריה": v.category,
+            "אזור": v.region,
+            "סטטוס": v.status,
+            "סוג עסקה": v.dealType,
+            "דירוג": v.rating,
+            "טלפון": v.phone,
+            "איש קשר": v.contact
+        }));
+
+        const ws = XLSX.utils.json_to_sheet(data);
         const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "ספקים מעודכן");
-        XLSX.writeFile(wb, "ספקים מעודכן.xlsx");
+        XLSX.utils.book_append_sheet(wb, ws, "ספקים");
+        XLSX.writeFile(wb, "dror_suppliers.xlsx");
     }
 </script>
 </body>
